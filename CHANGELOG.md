@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.3
+- Fixed: Undo now works after **Organize apps into folders** or **Reset Home Screen layout**. Entering edit mode used to clear the undo history, so the Edit menu's Undo had nothing to undo.
+- New wiki covering every feature and setting, plus guides for developers (architecture, contributing, releasing), a Gradle wrapper, and scripts to check and release builds.
+
 ## 2.8.2
 - Open folders are wider, so their apps have more space around them, and the small preview on folder icons matches the new spacing.
 

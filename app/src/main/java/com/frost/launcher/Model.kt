@@ -6,8 +6,11 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
+/** Something on the home screen or dock. [id] is stable and keys the cached IconView in HomeView. */
 sealed class Item { abstract val id: String }
+/** an app, by its [App.key] */
 class AppItem(val key: String) : Item() { override val id = "a:$key" }
+/** a folder: its name and its apps' keys, in order (9 per page when open) */
 class FolderItem(override val id: String, var name: String, val apps: MutableList<String>) : Item()
 /** an Android app widget hosted on the Home Screen, sized in grid cells (2×2, 4×2, 4×4) */
 class WidgetItem(val widgetId: Int, val provider: String, var w: Int, var h: Int) : Item() { override val id = "w:$widgetId" }
@@ -54,7 +57,12 @@ object Grid {
     }
 }
 
-/** Home Screen layout: pages of items in reading order (icons pack in order), the dock, hidden apps. */
+/**
+ * The home screen layout: pages of items in reading order (icons pack in order, see [Grid]), the dock, hidden apps,
+ * every app key seen so far ([known], so new installs can be spotted) and Today View's widgets. Items are stored by
+ * kind in JSON, tagged by "t": an app is `{"t":"a","k":key}`, a folder `{"t":"f","id","name","apps":[keys]}`, a widget
+ * `{"t":"w","wid","p":provider,"w","h"}`. Keys are "package/activity", plus "#serial" for apps in another profile (work).
+ */
 class Layout(
     val pages: MutableList<MutableList<Item>> = mutableListOf(mutableListOf()),
     val dock: MutableList<Item> = mutableListOf(),
@@ -97,6 +105,7 @@ class Layout(
     }
 }
 
+/** Rough app categories (by package name and label) for "Organize apps into folders" and folder name suggestions. */
 object Categories {
     data class Cat(val id: String, val name: String, val re: Regex)
     val list = listOf(
@@ -121,7 +130,19 @@ object Categories {
         "info" to "Information & Reading", "travel" to "Travel", "health" to "Health & Fitness", "util" to "Utilities")
 }
 
-/** Layout operations + persistence + undo, shared by all views. */
+/**
+ * The layout and everything that changes it, shared by all views.
+ *
+ * Storage: [L] is saved to `layout.json` in the app's private files (see [Layout.toJson]). [save] writes a temp
+ * file and renames it, so a crash mid-write can never leave a half-written layout. App launch counts for search
+ * suggestions are kept separately in `usage.json`.
+ *
+ * Undo: [snapshot] pushes the current layout as JSON before a change (up to 40 steps). [undo] and [redo] swap whole
+ * layouts. Today View's widgets are deliberately carried across undo and reset untouched.
+ *
+ * [sync] reconciles the layout with the installed apps: it drops uninstalled ones and adds new ones (to the last
+ * page, or only App Library, depending on the setting).
+ */
 class Model(private val ctx: Context, private val prefs: Prefs, private val repo: AppRepo) {
     var L: Layout = Layout()
     private val file = File(ctx.filesDir, "layout.json")

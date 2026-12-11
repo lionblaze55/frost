@@ -17,6 +17,10 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.view.View
 
+/**
+ * One launchable app (an activity, on a given user profile). [key] identifies it everywhere in the layout and
+ * settings: "package/activity", plus "#serial" for another profile. [label] is the user's custom name if set.
+ */
 class App(
     val key: String,
     val component: ComponentName,

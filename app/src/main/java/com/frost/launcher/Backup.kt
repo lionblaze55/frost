@@ -124,6 +124,7 @@ object Backup {
     }
 }
 
+/** Scheduled backups: Android runs this job on the chosen interval (see [Backup.schedule]); it retries on failure. */
 class BackupJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val fa = application as FrostApp

@@ -14,10 +14,14 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.TextView
 
+// Small shared UI helpers: dp conversion, fonts, the light and dark palettes, rounded backgrounds, text styling,
+// haptics, and Glyph (Frost's own line icons, drawn from paths so no icon assets ship with the app).
+
 val Context.dp: Float get() = resources.displayMetrics.density
 fun View.dp(v: Float) = v * resources.displayMetrics.density
 fun View.dpi(v: Float) = (v * resources.displayMetrics.density).toInt()
 
+/** the phone's own sans-serif font (One UI's on Samsung), in the weights Frost uses */
 object Fonts {
     val regular: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
     val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)

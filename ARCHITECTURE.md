@@ -1,0 +1,122 @@
+# How Frost is built
+
+A map of the code for anyone changing it. For what the app does, see the [wiki](wiki/Home.md).
+
+## Ground rules
+
+- **Plain Android and Kotlin only.** No AndroidX, no third-party libraries, no WebView. Everything is drawn with standard Views and Canvas. That keeps the APK around 250 KB and startup instant.
+- **No internet permission, ever.** Web searches hand off to the browser. `scripts/check.sh` fails if the permission appears.
+- **Smooth first.** Nothing allocates in `onDraw` or per animation frame. Lint's `DrawAllocation` count must stay at 0.
+- **Settings and dialogs use the phone's own controls** (Switch, SeekBar, AlertDialog), so they match the system.
+- **Original artwork only.** Icon shapes, glyphs and wallpapers are drawn in code. No third-party assets or other platforms' product names in the app, docs or website.
+
+## Where things live
+
+All code is in `app/src/main/java/com/frost/launcher/`.
+
+| File | Responsibility |
+|---|---|
+| `LauncherActivity.kt` | `FrostApp` (process-wide singletons), `BadgeService` (notification counts), and the home activity: window setup, Home/Back, resume, settings and app-change listeners, the widget bind/setup flow |
+| `HomeView.kt` | The whole home screen: pages, dock, Search button and dots, touch handling, paging, edit mode, drag and drop, overlays' background blur, app-open and going-home animations |
+| `IconView.kt` | One item on the home screen: app icon, folder tile or hosted widget, with its name, badge, delete badge and resize handle |
+| `FolderView.kt` | An open folder: the panel, its pages, the name field in edit mode |
+| `MenuView.kt` | Long-press menus for apps, folders, widgets and the Edit menu |
+| `SearchView.kt` | The search screen, its result sections, settings shortcuts (`SettingsLinks`) and the calculator (`Calc`) |
+| `LibraryPage.kt` | App Library: the A–Z list, search field, letter strip and Hidden Apps row |
+| `TodayPage.kt` | Today View: the widget column, snapping, nested scrolling, its menu |
+| `WidgetPicker.kt` | The widget gallery sheet (home screen and Today View modes) |
+| `Widgets.kt` | The AppWidgetHost: creating, sizing and deleting hosted widgets; `WSize` |
+| `Model.kt` | `Item` types, `Layout` (and its JSON), `Grid` (where items go), `Categories`, and `Model`: loading, saving, syncing with installed apps, undo, folders |
+| `Geo.kt` | All home screen measurements in pixels, from the screen size and settings |
+| `AppRepo.kt` | Installed apps (all profiles) via LauncherApps, launching with animations, change tracking |
+| `Icons.kt` | Building icon bitmaps in the chosen shape and style, off the main thread, with a cache; `Shapes` |
+| `IconPacks.kt`, `IconPicker.kt` | ADW/Nova icon pack loading and the Edit Icon picker |
+| `Wallpapers.kt` | Generated wallpapers, photos, the system wallpaper, and the pre-blurred copies frosted surfaces are drawn from |
+| `Motion.kt` | `Spring` (interpolator), `PhysicsSpring` (velocity-aware, for paging), `springTo`, `animateValue`, and the motion settings |
+| `Prefs.kt` | Every setting, as SharedPreferences-backed properties that notify listeners on change |
+| `SettingsActivity.kt` | Frost Settings, one activity per page, built from stock widgets |
+| `Dialogs.kt` | Native dialogs for hide/delete/remove/rename, and the Customize sheet |
+| `Backup.kt` | Backup JSON, the backup folder (Storage Access Framework), scheduled backups (`BackupJob`) |
+| `Ui.kt` | Shared helpers: dp, fonts, palettes, rounded backgrounds, haptics, `Glyph` line icons |
+
+## Startup
+
+1. `FrostApp.onCreate` makes the singletons: `Prefs`, `AppRepo` (loads installed apps), `Model` (loads `layout.json`, then syncs with installed apps), `Icons`, `Wallpapers`, `Widgets`, and schedules backups.
+2. `LauncherActivity.onCreate` makes the `HomeView` and sets up the window.
+3. `HomeView.onSizeChanged` loads the wallpaper for the real screen size and calls `rebuild()`.
+4. `onResume` plays the intro (the going-home animation) the first time.
+
+## The layout model
+
+`Model.L` (a `Layout`) is the single source of truth: `pages` (lists of items in reading order), `dock`, `hidden` app keys, `known` app keys (to spot new installs) and `today` (Today View's widgets). Items are `AppItem` (an app key), `FolderItem` (name and app keys) and `WidgetItem` (widget id, provider, size in cells).
+
+**Placement** is computed, not stored: `Grid.flow` walks a page's items in order and gives each the first spot it fits. Apps and folders take one cell; widgets take a w×h block, and two-wide ones snap to the left or right half. A page holds whatever fits (`Grid.fits`); overflow cascades to the next page (`Model.cascade`).
+
+**Changing the layout:**
+
+```kotlin
+model.snapshot()          // only if the user should be able to undo it
+model.L.pages[0].add(...) // change the model
+model.save()              // atomic write of layout.json
+home.rebuild()            // or layoutPage(pi, animate = true) to spring icons into place
+```
+
+**App keys** are `"package/activity"`, plus `"#serial"` for another profile (work apps). Custom names and icons are stored in `Prefs` by app key.
+
+**Compatibility:** `layout.json` must keep loading across versions. Add new fields with defaults in `Layout.fromJson`, and never rename existing ones (2.7 reads 2.6's single `today` widget, for example).
+
+## Settings
+
+`Prefs` properties are named after their SharedPreferences keys. Writing one calls every listener with the key. `LauncherActivity.onPref` batches bursts (a slider sends many values a second) and `applyPrefs` decides what to refresh: icons, wallpaper, or a full `rebuild()`. To add a setting:
+
+1. Add the property to `Prefs` with its default.
+2. Add a row in `SettingsActivity` on the right page.
+3. If the home screen should redraw, add the key to the right set in `LauncherActivity.applyPrefs`.
+4. Document it in `wiki/Settings-Reference.md`.
+
+**Renaming a stored value** (like the 2.8 shape and animation renames) needs a step in `Prefs.migrate()`, which runs on start and after restoring a backup, so existing users and old backups keep working.
+
+## Drawing and blur
+
+- **Frosted surfaces** (dock, folder icons, widget backings, Today View cards) draw a pre-blurred, quarter-size copy of the wallpaper through their own outline, offset by where they sit on screen (`Wallpapers.drawFrost`). That's why they call `invalidate` while pages move.
+- **Behind overlays** (open folders, menus, search), Android 12+ blurs the whole `scene` live with `RenderEffect`. Older versions cross-fade the wallpaper to its blurred copy. See `HomeView.overlayBackground`.
+- **The system wallpaper** can't be read on Android 13+, so frosted surfaces fall back to a tint.
+- Paints, Paths and Rects used while drawing are fields, reused every frame.
+
+## Touch
+
+`HomeView.onInterceptTouchEvent` decides who owns each gesture (its comment lists the cases). Then `down` / `move` / `up` run a small state machine: a gesture starts in `Mode.NONE` and picks exactly one mode (PAGE, PULL, DRAG, MENU, FPAGE, GESTURE, RESIZE, IGNORE) once it passes the touch slop.
+
+Two traps that have caused real bugs:
+
+- **A view only gets touches inside its own bounds.** The track that holds all the pages is as wide as all of them together (not one screen wide), and so is a folder's page strip. Otherwise taps on any page but the first never arrive.
+- **Widgets need their own touches.** On home pages HomeView lets a widget have the touch but keeps watching, taking it back for a horizontal swipe or a long press.
+
+## Animations
+
+- Use `springTo(spring, end = { … }) { translationX(…) }` for view animations. **An end action must be attached before `start()`**: `ViewPropertyAnimator` can finish a short animation before a later `withEndAction` is registered, and the action never runs. `scripts/check.sh` looks for this.
+- Page swipes use `PhysicsSpring`, which carries the fling velocity.
+- Everything respects `Motion`: `Motion.off` (instant), `Motion.reduce` (fades), and `Motion.d(ms)` for durations scaled by the speed setting.
+- The edit-mode jiggle runs off the frame clock, not wall time, and allocates nothing per frame.
+
+## Widgets
+
+`LauncherActivity.addWidget` allocates an id, asks Android for bind permission if needed, then opens the widget's own setup screen if it has one. Two Android quirks are handled there:
+
+- **Android 14+ drops setup screens** opened from a launcher unless the launch is marked as user-initiated (`userLaunch()`). If the screen still doesn't open, Frost opens it directly (`openConfigDirect`).
+- **Setup results lie.** Android often reports "cancelled" after a setup screen opens in its own task. So the widget is placed on the next resume as long as Android still has it bound (`awaitingConfig`).
+
+Widget views belong to an activity, so they're recreated with the activity (`Widgets.dropViews`). Widgets whose app is gone are dropped in `HomeView.pruneWidgets`.
+
+## Installed apps
+
+`AppRepo` listens to LauncherApps callbacks, and on every resume also asks `PackageManager.getChangedPackages` whether anything changed while Frost wasn't listening. That's how uninstalls show up instantly. `Model.sync` then adds or removes apps in the layout.
+
+## Backups
+
+A backup is one JSON file: the saved layout plus every setting with its type, except phone-specific ones (`Backup.LOCAL`). Restore writes the settings back, runs `Prefs.migrate()`, then loads and syncs the layout. Widget ids only mean something on the phone that created them, so restored widgets survive only on that phone.
+
+## Checking your work
+
+- `scripts/check.sh`: build, lint, and the checks above.
+- There's no automated UI test suite, so test on a real phone. Cover gestures, edit mode, folders, widgets with and without setup screens, and both light and dark mode.

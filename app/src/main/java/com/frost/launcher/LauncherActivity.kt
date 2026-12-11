@@ -13,6 +13,11 @@ import android.view.View
 import android.view.WindowInsetsController
 import android.view.WindowManager
 
+/**
+ * Process-wide singletons, made once when the app starts and shared by every screen: settings ([Prefs]), the
+ * installed apps ([AppRepo]), the layout ([Model]), icon and wallpaper caches, and the widget host. They outlive
+ * activities, so the home screen comes back instantly after a configuration change.
+ */
 class FrostApp : Application() {
     lateinit var widgets: Widgets
     lateinit var prefs: Prefs; lateinit var repo: AppRepo; lateinit var model: Model; lateinit var icons: Icons; lateinit var walls: Wallpapers
@@ -47,6 +52,16 @@ class BadgeService : NotificationListenerService() {
     private fun notifyAll0() { android.os.Handler(android.os.Looper.getMainLooper()).post { listeners.toList().forEach { it() } } }
 }
 
+/**
+ * The home activity: hosts the single [HomeView] and connects it to the system. That covers the window (edge to edge,
+ * wallpaper, status bar colours), the Home button (onNewIntent), Back, returning from apps (onResume with the
+ * going-home animation), app installs and settings changes (listeners), and the widget flows below, which need an
+ * Activity for permission and setup screens.
+ *
+ * Widget flow, in [addWidget]: allocate an id, ask Android for permission to bind it if needed, open the widget's
+ * own setup screen if it has one, then place it ([placePending]). Setup results are unreliable, so placement also
+ * happens on the next resume (see [awaitingConfig]).
+ */
 class LauncherActivity : Activity() {
     private lateinit var home: HomeView
     private val fa get() = application as FrostApp

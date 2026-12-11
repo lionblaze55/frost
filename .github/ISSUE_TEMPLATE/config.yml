@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Frost wiki
+    url: https://github.com/lionblaze55/frost/blob/main/wiki/Home.md
+    about: How every feature works, plus troubleshooting and FAQ

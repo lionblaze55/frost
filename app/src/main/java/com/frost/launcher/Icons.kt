@@ -52,6 +52,7 @@ object Shapes {
     }
 }
 
+/** A finished icon: [clear] when drawn in the Clear style (needs the frosted backing), [shaped] when cut to the shape. */
 class IconBmp(val bmp: Bitmap, val clear: Boolean, val shaped: Boolean)
 
 /** Builds icon bitmaps in the chosen style, off the main thread, and caches them. */

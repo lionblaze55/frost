@@ -21,13 +21,17 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * An open folder (or a read-only App Library category). The panel is the folder icon blown up: its 3×3 grid
- * has the same proportions as the icon's mini grid, so the zoom from the icon lines up exactly.
+ * An open folder, shown in HomeView's overlay. The panel is the folder icon scaled up: its 3×3 grid has the same
+ * proportions as the icon's mini grid (see [Geo.folderW] and [Geo.miniFrac]), so the zoom from the icon lines up.
+ *
+ * Apps live in [inner], a strip of 9-app pages slid sideways inside the clipped [Panel]. In edit mode the title
+ * becomes an EditText and the apps jiggle. Dragging an app out is handled by HomeView's drag code, which calls
+ * back into [dragOver], [dropBack] and [close].
  */
 @SuppressLint("ViewConstructor")
 class FolderView(
     private val home: HomeView, val f: FolderItem?, private val src: View?, title: String,
-    val apps: MutableList<String>, private val readOnly: Boolean,
+    val apps: MutableList<String>,
 ) : FrameLayout(home.context) {
     private val g = home.geo
     private val I = g.icon; private val lab = g.labelH
@@ -79,7 +83,7 @@ class FolderView(
             val v = fviews.getOrPut(it.id) { IconView(home) }
             keep += it.id
             v.cellOverride = pitchX.roundToInt().coerceAtLeast(I)
-            v.bind(it, I, lab > 0); v.editing = home.editing && !readOnly; v.deletable = !readOnly
+            v.bind(it, I, lab > 0); v.editing = home.editing; v.deletable = true
             if (home.drag?.view === v) return@forEachIndexed
             val (x, y) = slot(i); val tx = x - (v.cellOverride - I) / 2f
             if (v.parent !== inner) { (v.parent as? ViewGroup)?.removeView(v); inner.addView(v, LayoutParams(-2, -2)); v.translationX = tx; v.translationY = y }
@@ -137,8 +141,8 @@ class FolderView(
     }
 
     fun setEditing(on: Boolean) {
-        fviews.values.forEach { it.editing = on && !readOnly; if (!on) it.rotation = 0f }
-        if (readOnly || f == null) return
+        fviews.values.forEach { it.editing = on; if (!on) it.rotation = 0f }
+        if (f == null) return
         if (on) {
             val e = EditText(context).apply {
                 setText(f.name); setSelectAllOnFocus(true); style(26f, 0xFFFFFFFF.toInt(), Fonts.regular, 0f)
