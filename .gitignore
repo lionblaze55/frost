@@ -11,3 +11,4 @@ shots/
 # the website's download button
 !docs/Frost.apk
 .kotlin/
+dist/

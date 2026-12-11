@@ -29,6 +29,31 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/**
+ * The whole home screen: every page, the dock, the Search button and page dots, and everything that floats above
+ * them (folders, menus, search, the widget gallery, a dragged icon). [LauncherActivity] holds exactly one.
+ *
+ * View tree, back to front:
+ *  - [wallView]: the wallpaper, its blurred copy and a dim layer ([WallView])
+ *  - [scene]: everything that blurs behind overlays. It holds [track] (Today View, the home pages and App Library
+ *    side by side, slid sideways to page), the [dock] ([DockView]) and [ind] ([Indicator]).
+ *  - [editBar]: Edit / Done, only in edit mode
+ *  - [overlay]: FolderView, MenuView, SearchView and WidgetPicker
+ *  - [dragLayer]: the item being dragged, above everything
+ *
+ * Page indices: the track holds [pageCount] pages. Index 0 is Today View when it's on, [home0] is the first home
+ * page and [libIdx] is App Library (or -1). [homeOf] turns a track index into an index into `model.L.pages`, or -1
+ * for Today View and App Library. [cur] is the page we're on (or springing to); [pos] is the live, fractional
+ * scroll position.
+ *
+ * Data flow: [Model] owns the layout, and nothing here keeps a copy. To change something: edit `model.L`, call
+ * `model.save()`, then [rebuild] (everything) or [layoutPage] / [layoutDock] (positions only, optionally sprung).
+ * IconViews are cached in [views] by `Item.id` and reused across rebuilds, which is what lets icons spring to new
+ * places instead of popping. Call `model.snapshot()` before a change the user should be able to undo.
+ *
+ * Touch: [onInterceptTouchEvent] decides who owns a gesture, then [down] / [move] / [up] run a small state
+ * machine (see the "touch engine" section).
+ */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     private val fa = act.application as FrostApp
@@ -113,6 +138,14 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         walls.load(width, height) { wallView.invalidate(); dock.invalidate(); ind.invalidate(); invalidateFrost(); act.lightBars(walls.light) }
     }
 
+    /**
+     * Rebuilds everything from the model: geometry, the pages in the track, every icon's position, the edge pages,
+     * the dots and badges. It reuses views, so it's cheap enough to call after any change, but it isn't animated:
+     * use [layoutPage] / [layoutDock] with `animate = true` to move icons smoothly.
+     *
+     * It also tidies the model: drops widgets the system forgot, turns one-app folders back into apps (except the
+     * open one), and outside edit mode removes empty pages while keeping [cur] on the same page.
+     */
     fun rebuild() {
         if (!sane) return
         resetFly()
@@ -153,6 +186,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         updateBadges()
     }
 
+    /** the cached IconView for [it] (made on first use), bound to the current icon size and edit state */
     fun iconView(it: Item, label: Boolean = geo.labelH > 0): IconView {
         val v = views.getOrPut(it.id) { IconView(this) }
         if (v.cellOverride != 0) { v.cellOverride = 0; v.requestLayout() }
@@ -161,6 +195,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         v.editing = editing
         return v
     }
+    /** puts [v] at the tile position (x, y) inside [parent]: re-parents it if needed, springs there if [animate] */
     private fun place(v: IconView, parent: ViewGroup, x: Float, y: Float, animate: Boolean) {
         val vw = (if (v.cellOverride > 0) v.cellOverride else geo.cellW).coerceAtLeast(v.tileW)
         val tx = x - (vw - v.tileW) / 2f
@@ -170,6 +205,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         if (animate && !Motion.off) v.springTo(Spring.snappy) { translationX(tx); translationY(y); if (!editing) rotation(0f) }
         else { v.animate().cancel(); v.translationX = tx; v.translationY = y; if (!editing) v.rotation = 0f }
     }
+    /** positions home page [pi]'s items with [Grid.flow]; [live] collects the ids in use so [rebuild] can drop the rest */
     fun layoutPage(pi: Int, animate: Boolean, live: MutableSet<String>? = null) {
         val pv = pageViews.getOrNull(pi) ?: return
         val list = model.L.pages[pi]
@@ -182,6 +218,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         }
         for (k in pv.childCount - 1 downTo 0) { val c = pv.getChildAt(k); if (c is IconView && c.item !in list) pv.removeViewAt(k) }
     }
+    /** positions the dock's items; [extra] leaves room for one more (an icon being dragged in) */
     fun layoutDock(animate: Boolean, live: MutableSet<String>? = null, extra: Int = 0) {
         dock.visibility = if (prefs.showDock) VISIBLE else GONE
         val list = model.L.dock; val slots = geo.dockSlots(list.size + extra)
@@ -196,6 +233,10 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
 
     // ---------------------------------------------------------------- paging + edge effects
     private val pager = PhysicsSpring { x -> setPos(x / width) }
+    /**
+     * Scrolls the track to fractional page [p]. Toward Today View or App Library the dock and dots slide down and fade,
+     * and the wallpaper blurs (the "edge" amount, 0..1). Called every frame while paging, so it must stay cheap.
+     */
     fun setPos(p: Float) {
         pos = p
         track.translationX = -p * width
@@ -220,6 +261,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         if (libIdx >= 0 && abs(pos - libIdx) < 1f) libPage?.invalidateFrost()
         if (prefs.today && pos < 1f) todayPage?.invalidateFrost()
     }
+    /** springs to track page [target]; [velocity] (px/s) carries a fling into the spring. [settled] runs on arrival */
     fun goPage(target: Int, velocity: Float = 0f, instant: Boolean = false) {
         val t = target.coerceIn(0, pageCount - 1); val prev = cur; cur = t
         pager.stiffness = if (Motion.reduce) 420f else 330f; pager.dampingRatio = if (Motion.reduce) 1.15f else 1f
@@ -228,6 +270,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     }
     private val dotsOff = Runnable { if (T?.mode != Mode.PAGE) ind.paging(false) }
     private fun dotsOn() { main.removeCallbacks(dotsOff); ind.paging(true) }
+    /** a page change finished: tell App Library it was shown or left, and turn the dots back into the Search button */
     private fun settled(prev: Int) {
         if (cur == libIdx && prev != cur) libPage?.onShow()
         if (prev == libIdx && cur != libIdx) libPage?.onHide()
@@ -238,6 +281,12 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     // ---------------------------------------------------------------- background behind overlays
     var overlayFx = 0f; private set
     private var fxAnim: ValueAnimator? = null
+    /**
+     * Blurs and dims the home screen behind an overlay. [v] is how open the overlay is (0..1). [kind] picks the
+     * "Blur behind" switch that applies: "folder", "search", or anything else for menus. On Android 12+ the scene gets
+     * a live RenderEffect blur; on older versions (or with the system wallpaper) the wallpaper cross-fades to its
+     * pre-blurred copy and the scene fades back a little. The dock and icons are never blurred twice.
+     */
     fun overlayBackground(v: Float, kind: String, animate: Boolean = true, durMs: Long = 260) {
         val toggle = when (kind) { "folder" -> prefs.bPanels; "search" -> prefs.bSearch; else -> prefs.bMenus }
         val blurOk = prefs.blur && toggle && prefs.material != "flat" && prefs.wallType != "system"
@@ -340,10 +389,20 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     }
 
     // ---------------------------------------------------------------- touch engine
+    /*
+     * Touch state machine. A gesture starts in Mode.NONE at [down]. Once the finger moves past the touch slop, [move]
+     * picks exactly one mode and keeps it until [up]:
+     *   PAGE     swiping between pages             PULL     a swipe that drags search open
+     *   DRAG     moving an app, folder or widget   MENU     a long-press menu is up; sliding onto a row picks it
+     *   FPAGE    paging inside an open folder      GESTURE  a swipe bound to notifications or App Library
+     *   RESIZE   a widget's resize handle          IGNORE   swallow the rest (e.g. the system Home gesture)
+     * Lifting while still in NONE is a tap ([tap]). Staying still for the long-press delay runs [onLongPress].
+     */
     private enum class Mode { NONE, PAGE, PULL, DRAG, MENU, FPAGE, GESTURE, IGNORE, RESIZE }
     private class Touch(val x0: Float, val y0: Float, val t0: Long, val target: Target) {
         var x = x0; var y = y0; var mode = Mode.NONE; var p0 = 0f; var dir = 0; var armedRight = false
     }
+    /** what a touch went down on; an Icon's ctx is "page", "dock" or "folder" */
     sealed class Target {
         object Empty : Target(); object Pill : Target(); object Outside : Target()
         class Icon(val view: IconView, val ctx: String) : Target()      // ctx: page | dock | folder
@@ -357,7 +416,16 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     private val pressRun = Runnable { (T?.target as? Target.Icon)?.view?.pressedDim = true }
     var editing = false; private set
 
-    /** Library page scrolls itself; we only steal horizontal drags from it. */
+    /**
+     * Decides who gets a gesture. By default HomeView takes every touch (returns true on DOWN) and handles it itself.
+     * Children get their own touches in these cases:
+     *  - while a menu, search or the widget gallery is up (they handle everything);
+     *  - the edit bar's buttons and an open folder's name field;
+     *  - on App Library and Today View, whose lists, fields and widgets need taps and scrolling. HomeView only takes
+     *    the gesture back once it's clearly horizontal, to turn the page;
+     *  - an app widget on a home page. The widget gets the touch so it can be tapped and scrolled, while HomeView
+     *    keeps watching: a horizontal swipe is taken back for paging, and a long press opens the widget's menu.
+     */
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (modalOpen()) return false
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
@@ -430,6 +498,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         return true
     }
 
+    /** finger down: stop any page spring, find the target, start the press-dim and long-press timers (shorter in edit mode) */
     private fun down(x: Float, y: Float) {
         pager.stop()
         val tg = hit(x, y)
@@ -439,6 +508,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     }
     private fun clearPress() { main.removeCallbacks(lpRun); main.removeCallbacks(pressRun); (T?.target as? Target.Icon)?.view?.pressedDim = false }
 
+    /** picks the gesture's mode once the finger passes the touch slop (see the state machine above), then drives it */
     private fun move(x: Float, y: Float) {
         val t = T ?: return
         t.x = x; t.y = y
@@ -482,8 +552,10 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     /** the app that swiping right from the first page opens, when that's the chosen action and there's no Today View */
     private fun rightApp(): App? = if (prefs.rightMode == "app" && !prefs.today && homeOf(cur) == 0 && !editing && folder == null) repo.apps[prefs.rightApp] else null
     private val RIGHT_PULL = .1f
+    /** resistance past the first or last page: the further you pull, the less it moves (tops out at half a page) */
     private fun rubber(o: Float) = (1 - 1 / (o * .55f + 1)) / .55f * .5f
 
+    /** finger lifted or the gesture was cancelled: finish whatever the gesture was doing (fling, drop, pick a row…) */
     private fun up(x: Float, y: Float, cancel: Boolean) {
         val t = T ?: return
         clearPress(); T = null
@@ -508,6 +580,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         }
     }
 
+    /** held still long enough: an item opens its menu (or starts dragging in edit mode); empty space enters edit mode */
     private fun onLongPress() {
         val t = T ?: return
         if (t.mode != Mode.NONE) return
@@ -521,6 +594,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         }
     }
 
+    /** a touch that never passed the slop and wasn't a long press */
     private fun tap(t: Touch) {
         val tg = t.target
         folder?.let { f ->
@@ -547,6 +621,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
             else -> {}
         }
     }
+    /** what tapping an item does: open the app or folder (widgets handle their own taps) */
     fun open(v: IconView) {
         when (val it = v.item) {
             is AppItem -> repo.apps[it.key]?.let { launch(it, v) }
@@ -555,6 +630,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
             null -> {}
         }
     }
+    /** opens [app] with the chosen animation and counts it for search suggestions; [v] is the icon it grows from */
     fun launch(app: App, v: IconView?) {
         model.noteLaunch(app.key)
         if (app.self) { act.openSettings(null); return }
@@ -567,16 +643,22 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
 
     // ---------------------------------------------------------------- hit testing
     private val loc = IntArray(2); private val loc2 = IntArray(2)
+    /** [v]'s rectangle in HomeView coordinates, including its current scale */
     fun boundsOf(v: View): RectF {
         v.getLocationInWindow(loc); getLocationInWindow(loc2)
         val x = (loc[0] - loc2[0]).toFloat(); val y = (loc[1] - loc2[1]).toFloat()
         return RectF(x, y, x + v.width * v.scaleX, y + v.height * v.scaleY)
     }
+    /** a forgiving hit test for an icon: its tile plus a little padding and its name. Widgets use their exact bounds */
     private fun hitIcon(v: IconView, x: Float, y: Float): Boolean {
         val b = boundsOf(v); val il = b.left + v.iconLeft
         val pad = if (v.isWidget) 0f else dp(10f)
         return x >= il - pad && x <= il + v.tileW + pad && y >= b.top - (if (v.isWidget) 0f else dp(8f)) && y <= b.top + v.tileH + geo.labelH + dp(4f)
     }
+    /**
+     * What's under (x, y), checked front to back: an open folder (only its visible page), the dock, a widget's resize
+     * handle (edit mode), the current page's items, the Search button, otherwise empty space.
+     */
     private fun hit(x: Float, y: Float): Target {
         folder?.let { f ->
             // only apps actually showing in the panel count: other folder pages sit off to the sides, out of sight
@@ -595,9 +677,12 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     // ---------------------------------------------------------------- edit mode + jiggle
     private var jiggle: ValueAnimator? = null
     private val phases = HashMap<IconView, Float>()
+    /** jiggle mode: icons wobble and get delete badges, and the Edit / Done bar appears */
     fun enterEdit() {
         if (editing) return
-        editing = true; model.undo.clear(); model.redo.clear()
+        editing = true
+        // undo history is kept (it's capped at 40 steps): Settings' layout reset and auto-organize tell people to undo
+        // them from the Edit menu, which is only reachable in edit mode
         views.values.forEach { it.editing = true }
         editBar.visibility = VISIBLE; editBar.animate().alpha(1f).setDuration(Motion.d(200)).start()
         folder?.setEditing(true)
@@ -630,6 +715,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         folder?.icons()?.let(out::addAll)
         return out
     }
+    /** leaves jiggle mode: icons settle upright, empty pages go, the layout is saved */
     fun exitEdit() {
         if (!editing) return
         editing = false
@@ -659,6 +745,12 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     private fun layoutEditBar() { (editBar.layoutParams as LayoutParams).topMargin = insetTop + dpi(8f); editBar.requestLayout() }
 
     // ---------------------------------------------------------------- drag & drop
+    /**
+     * One drag in progress. [zone] is where the item sits in the model right now ("page", "dock" or "folder") and [pi]
+     * its page. Both change during the drag, because the model is updated live as the item moves, not only on drop.
+     * Hover decisions are debounced with runnables: [mvRun] reorders after a short dwell, [fRun] arms "drop to make a
+     * folder", [edgeRun] turns pages at the screen edge and [leaveRun] lifts an app out of an open folder.
+     */
     inner class Drag(val view: IconView, var item: Item, var zone: String, var pi: Int, val offX: Float, val offY: Float, var f: FolderItem?) {
         var folderTarget: Item? = null; var folderOn = false; var mvKey = ""; var dwellX = 0f; var dwellY = 0f
         var x = 0f; var y = 0f; var edgeDir = 0
@@ -676,6 +768,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     }
     var drag: Drag? = null; private set
 
+    /** lifts the item into the drag layer (keeping its spot on screen) and starts following the finger */
     private fun startDrag(tg: Target.Icon, x: Float, y: Float) {
         val v = tg.view; val item = v.item ?: return
         model.snapshot(); haptic(0, prefs)
@@ -690,6 +783,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         v.springTo(Spring.lift) { scaleX(lift); scaleY(lift) }
         dragMove(x, y)
     }
+    /** follows the finger and works out what the hover means: reorder, make a folder, turn the page or leave a folder */
     private fun dragMove(x: Float, y: Float) {
         val d = drag ?: return
         d.x = x; d.y = y
@@ -731,6 +825,10 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         val half = (if (d.view.isWidget) geo.icon else d.view.tileW) * d.view.scaleX / 2f; val reach = half * .3f
         return when { cx - half < -reach || fx < dp(24f) -> -1; cx + half > width + reach || fx > width - dp(24f) -> 1; else -> 0 }
     }
+    /**
+     * Under the dragged icon's centre (x, y) in [zone]: an item to make a folder with (an app held over the middle of
+     * an app or folder, returned with index -1), or null and the list index to move to.
+     */
     private fun hoverTarget(zone: String, x: Float, y: Float, hp: Int): Pair<Item?, Int> {
         val d = drag!!; val isApp = d.item is AppItem
         if (zone == "dock") {
@@ -763,6 +861,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         return null to min(idx, maxIdx)
     }
     private fun curList(d: Drag): MutableList<Item> = if (d.zone == "dock") model.L.dock else model.L.pages[d.pi]
+    /** moves the dragged item to [idx] in the dock or home page [hp], making room, and springs both ends into place */
     private fun moveTo(zone: String, hp: Int, idx: Int) {
         val d = drag ?: return
         if (zone == "dock" && d.zone != "dock" && model.L.dock.size >= prefs.dockCount) return
@@ -831,6 +930,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         haptic(1, prefs)
         return true
     }
+    /** the dragged app was held outside the open folder: close the folder and carry on dragging on the home page */
     private fun leaveFolder() {
         val d = drag ?: return; val f = d.f ?: return; val fv = folder ?: return
         val k = (d.item as AppItem).key
@@ -843,6 +943,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         d.zone = "page"; d.pi = hp; d.f = null; d.leaving = false; d.mvKey = ""
         layoutPage(hp, true); haptic(2, prefs)
     }
+    /** finger lifted: drop into a folder (making one if needed) or settle into the current slot, then save */
     private fun dragEnd() {
         val d = drag ?: return
         listOf(d.fRun, d.edgeRun, d.leaveRun).forEach(main::removeCallbacks); d.mvRun?.let(main::removeCallbacks)
@@ -910,14 +1011,16 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     }
 
     // ---------------------------------------------------------------- folders, menus, search
+    /** opens the folder [v] as a FolderView in the overlay; only one folder is open at a time */
     fun openFolder(v: IconView) {
         val f = v.item as? FolderItem ?: return
         if (folder != null) return
         haptic(0, prefs)
-        folder = FolderView(this, f, v, f.name, f.apps, readOnly = false).also { overlay.addView(it, LayoutParams(-1, -1)); it.open(); if (editing) it.setEditing(true) }   // in edit mode: jiggling apps and a name field
+        folder = FolderView(this, f, v, f.name, f.apps).also { overlay.addView(it, LayoutParams(-1, -1)); it.open(); if (editing) it.setEditing(true) }   // in edit mode: jiggling apps and a name field
     }
 
     fun releaseFolder() { folder = null }
+    /** FolderView finished closing: forget it, and turn it back into an app if only one is left */
     fun folderClosed(fv: FolderView) { if (folder === fv) folder = null; overlay.removeView(fv); if (drag == null) sweepDragLayer(); if (drag == null && model.collapseFolders(folder?.f)) { rebuild(); return }; fv.f?.let { f -> views[f.id]?.let { it.bind(f, geo.icon, geo.labelH > 0) } } }
 
     fun openItemMenu(v: IconView, ctx: String) = MenuView.forItem(this, v, ctx)
@@ -981,6 +1084,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     fun askRemove(item: Item) = Dialogs.askRemove(this, item)
 
     // ---------------------------------------------------------------- external events
+    /** copies BadgeService's counts onto every icon; a folder shows the total of the apps inside it */
     fun updateBadges() {
         val counts = BadgeService.counts
         for (v in views.values) v.badge = when (val it = v.item) {
@@ -990,6 +1094,10 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
             null -> 0
         }.also { v.invalidate() }
     }
+    /**
+     * The Home button or gesture while Frost is in front: close the topmost thing, or go back to the first page.
+     * [fromApp] means we're returning from an app, which [onResumed] handles with the going-home animation instead.
+     */
     fun onHomePressed(fromApp: Boolean) {
         if (fromApp) return
         when {
@@ -1003,6 +1111,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
             libPage?.inSearch == true -> libPage?.endSearch()
         }
     }
+    /** Back: the same ladder as Home, except that a typed App Library search clears before the page is left */
     fun onBack(): Boolean {
         when {
             Dialogs.isShowing() -> Dialogs.dismissTop(this)
@@ -1015,6 +1124,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         }
         return true
     }
+    /** Frost went to the background (usually an app opened): drop anything temporary so we come back to a clean screen */
     fun onPaused() {
         main.removeCallbacks(lpRun); T = null
         menu?.close(true); search?.closeInstant(); libPage?.onPaused()

@@ -1,0 +1,51 @@
+# Troubleshooting and FAQ
+
+## The Home button takes me to my old launcher
+
+Frost isn't your default home app yet. Open Frost Settings and tap **Set Frost as default Home app** at the top, or set it in Android's settings under **Apps → Default apps → Home app**.
+
+## The dock, folders and menus aren't blurred
+
+- You might be using the system wallpaper. On Android 13 and newer, Frost isn't allowed to read it, so it uses a tint instead of blur. Choose one of Frost's wallpapers or your own photo in **Settings → Wallpaper** to get the blur back.
+- Check **Settings → Blur & materials**: the material shouldn't be **Flat**, **Blur** should be on, and the surface should be on under **Blur behind**.
+- The live blur behind open folders and menus needs Android 12 or newer.
+
+## A widget asks to be set up every time, or won't add
+
+Some widgets need their app opened at least once first, or need you to sign in inside the app. Open the app, then add the widget again. If a widget's settings screen closes without saving, add it once more. Frost places the widget as long as the app finished setting it up.
+
+## A widget is blank or doesn't update
+
+Widgets are drawn by their own apps. Battery savers can stop an app from updating its widget, so try excluding that app from battery optimisation in Android's settings.
+
+## I can't find an app
+
+Check **App Library**, or search for it. If it isn't there either, it may be hidden: tap **Hidden Apps** at the bottom of App Library, or look in **Settings → Hidden apps**.
+
+## A new app didn't appear on my home screen
+
+**Settings → Home screen & dock → Put new apps on** might be set to **App Library only**. New apps always appear in App Library.
+
+## Badges don't show
+
+Badges need notification access: **Settings → Notification badges → Notification access**. Some apps' notifications don't count, like ongoing ones such as music players.
+
+## My icon pack doesn't show up
+
+Frost supports packs in the ADW/Nova format, which is what most packs use. If yours isn't listed under **Settings → App icons → Icon pack**, it probably uses a different format.
+
+## I want my old layout back
+
+**Edit → Undo** steps back through recent layout changes, including resets and auto-organizing. Beyond that, restore a backup (see [Backup, restore and reset](Backup-Restore-and-Reset.md)).
+
+## Can I use the Google Discover feed?
+
+No. Google only lets its own launcher show that feed. You can put any app's widget on [Today View](Today-View.md), including news apps.
+
+## Does Frost work with work profiles?
+
+Yes. Work apps are listed in App Library and in search (marked "Work App"), and you can add them to your home screen from their long-press menu.
+
+## Something's broken
+
+Please open an issue on [GitHub](https://github.com/lionblaze55/frost/issues). Include your phone model, Android version, Frost version (Settings → About Frost) and what you did just before. A screenshot or screen recording helps a lot.

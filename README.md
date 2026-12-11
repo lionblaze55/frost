@@ -1,8 +1,8 @@
-# Frost Launcher 2.8.2
+# Frost Launcher 2.8.3
 
 Frost is a free, open-source home screen for Android with a soft, frosted look. You get a tidy icon grid, a floating dock, folders that zoom open, real widgets and smooth, springy animations. It's written in Kotlin from scratch, with no AndroidX and no WebView. It also has no internet permission and no analytics, so it can't send anything anywhere.
 
-**Website:** https://lionblaze55.github.io/frost/
+**Website:** https://lionblaze55.github.io/frost/ · **Wiki:** [how every feature works](wiki/Home.md)
 
 ## What it does
 
@@ -27,23 +27,14 @@ Frost is a free, open-source home screen for Android with a soft, frosted look. 
 
 ## Building it
 
-You'll need JDK 17 or newer, the Android SDK (platform 35) and Gradle 8.14.
+You'll need JDK 17 or newer and the Android SDK (platform 35). Gradle comes with the project.
 
 ```
 echo "sdk.dir=/path/to/android-sdk" > local.properties
-gradle :app:assembleRelease      # or assembleDebug
+./gradlew :app:assembleDebug
 ```
 
-To sign your release builds, add `signing/signing.properties`:
-
-```
-storeFile=signing/your-key.p12
-storePassword=...
-keyAlias=...
-keyPassword=...
-```
-
-Without it, release builds come out unsigned. Debug builds install next to the release as `com.frost.launcher.debug`, so you can run both.
+Debug builds install next to the release as `com.frost.launcher.debug`, so you can run both. For signing release builds, the code layout and how to send changes, see [CONTRIBUTING.md](CONTRIBUTING.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [RELEASING.md](RELEASING.md). `scripts/check.sh` builds, lints and checks for common mistakes in one go.
 
 ## The website
 

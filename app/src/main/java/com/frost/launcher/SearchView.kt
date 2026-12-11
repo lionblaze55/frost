@@ -22,6 +22,12 @@ import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.math.abs
 
+/**
+ * The search screen, shown in HomeView's overlay. It opens either by being pulled (the swipe gesture: [pullStart],
+ * [pull] and [pullEnd] follow the finger, and the keyboard opens once it's committed) or all at once ([openFull]).
+ * [results] rebuilds the result cards on every keystroke: Suggestions when empty, then Top Hit, Apps, Calculator,
+ * Settings shortcuts and web search. Enter runs [topAction].
+ */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class SearchView(private val home: HomeView) : FrameLayout(home.context) {
     private val pal get() = home.pal
@@ -238,6 +244,7 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
     }
 }
 
+/** Settings pages search can jump to: Frost's own pages, Android's settings screens, and the web search engines. */
 object SettingsLinks {
     val frost = listOf("Frost Settings" to null, "Home Screen & Icons" to "icons", "Blur & Materials" to "blur", "Animations" to "anim", "Search & Gestures" to "search", "Wallpaper" to "wallpaper", "Hidden Apps" to "hidden")
     val system = listOf(

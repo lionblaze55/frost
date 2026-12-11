@@ -20,11 +20,13 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The widget gallery: a sheet with search and the apps that offer widgets; pick an app to see each widget
- * as a real preview at its Home Screen proportions, choose Small / Medium / Large, and tap Add Widget.
+ * The widget gallery: a sheet with search and the apps that offer widgets. Pick an app to see each widget as a real
+ * preview at its Home Screen proportions, choose Small / Medium / Large, and tap Add Widget.
+ *
+ * With [today] it picks a widget for Today View instead: Full Page, Large or Medium, always the page's full width.
+ * Either way the choice goes to [LauncherActivity.addWidget], which handles binding and the widget's own setup.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-/** [today]: choosing a widget for Today View: Full Page, Large or Medium, always the page's full width */
 class WidgetPicker private constructor(private val home: HomeView, private val today: Boolean) : FrameLayout(home.context) {
     companion object {
         fun open(home: HomeView, today: Boolean = false) {

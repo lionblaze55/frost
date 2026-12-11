@@ -23,6 +23,7 @@ import org.xmlpull.v1.XmlPullParser
  */
 class IconPack(val pkg: String, val label: String)
 
+/** Finds installed icon packs (by the intents packs declare) and keeps the loaded ones cached. */
 object IconPacks {
     private val ACTIONS = listOf(
         "org.adw.launcher.THEMES", "com.novalauncher.THEME", "com.teslacoilsw.launcher.THEME",
@@ -52,6 +53,7 @@ object IconPacks {
     @Synchronized fun forget() = loaded.evictAll()
 }
 
+/** One icon pack's parsed appfilter.xml and theming layers, read from the pack app's own resources. */
 class LoadedPack(ctx: Context, val pkg: String) {
     val res: Resources = ctx.packageManager.getResourcesForApplication(pkg)
     /** "pkg/fully.qualified.Activity" → drawable name */
