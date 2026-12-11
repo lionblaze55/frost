@@ -69,6 +69,8 @@ class LoadedPack(ctx: Context, val pkg: String) {
 
     init { parseAppFilter() }
 
+    // Another app's resources can only be found by name, so getIdentifier is the only way to read an icon pack.
+    @android.annotation.SuppressLint("DiscouragedApi")
     private fun parser(name: String): XmlPullParser? {
         val id = res.getIdentifier(name, "xml", pkg)
         if (id != 0) return res.getXml(id)
@@ -102,6 +104,7 @@ class LoadedPack(ctx: Context, val pkg: String) {
         }
     }
 
+    @android.annotation.SuppressLint("DiscouragedApi")   // see parser()
     fun drawable(name: String): Drawable? {
         val id = res.getIdentifier(name, "drawable", pkg).takeIf { it != 0 } ?: res.getIdentifier(name, "mipmap", pkg).takeIf { it != 0 } ?: return null
         return try { res.getDrawableForDensity(id, DisplayMetrics.DENSITY_XXXHIGH, null) } catch (e: Exception) { null }

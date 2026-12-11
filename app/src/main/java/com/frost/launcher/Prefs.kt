@@ -53,6 +53,7 @@ class Prefs(ctx: Context) {
         sp.edit().putString("iconOverrides", o.toString()).apply(); ov = null; changed("iconOverrides")
     }
     /** every setting back to default; layout lives in a file, and these personal choices are kept */
+    @android.annotation.SuppressLint("ApplySharedPref")   // the caller recreates the activity right after
     fun resetSettings() {
         val keep = setOf("iconOverrides", "labelOverrides", "backupTree", "backupEvery", "backupKeep", "lastBackup", "askedDefault")
         val e = sp.edit(); sp.all.keys.filter { it !in keep }.forEach { e.remove(it) }; e.commit(); dropCaches()

@@ -18,8 +18,8 @@ jobs:
       - uses: android-actions/setup-android@v3
       - name: Build and lint
         run: ./gradlew :app:assembleDebug :app:lintDebug --no-daemon
-      - name: Check for lint errors
-        run: grep -q "^0 errors" app/build/reports/lint-results-debug.txt
+      - name: Lint must be clean (no errors or warnings)
+        run: grep -qE "^(No issues found|0 errors, 0 warnings)" app/build/reports/lint-results-debug.txt
       - uses: actions/upload-artifact@v4
         with:
           name: frost-debug-apk

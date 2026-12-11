@@ -18,8 +18,8 @@ android {
         applicationId = "com.frost.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 83
-        versionName = "2.8.3"
+        versionCode = 84
+        versionName = "2.8.4"
     }
 
     signingConfigs {
@@ -47,6 +47,14 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
-    lint { disable += "QueryAllPackagesPermission" }  // a launcher has to list every app
+    lint {
+        // a launcher has to list every app
+        disable += "QueryAllPackagesPermission"
+        // Frost is English-only for now. To translate it, move the UI text into res/values/strings.xml and remove these.
+        disable += listOf("SetTextI18n", "HardcodedText")
+        // The round icon is the same square tile as the normal icon: launchers cut it to their own shape.
+        disable += "IconLauncherShape"
+        // (The portrait lock and the back-callback flag are deliberate too; they're marked in AndroidManifest.xml.)
+    }
 }
 

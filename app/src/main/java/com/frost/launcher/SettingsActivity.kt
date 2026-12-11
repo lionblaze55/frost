@@ -298,7 +298,7 @@ class SettingsActivity : Activity() {
         Section("Motion", listOf(Row.Radio("Full", "Every animation: zooms, springs, jiggle", { p.anim == "full" }) { p.anim = "full" },
             Row.Radio("Reduced motion", "Quick fades instead of zooms", { p.anim == "reduce" }) { p.anim = "reduce" },
             Row.Radio("Off", "Everything is instant", { p.anim == "off" }) { p.anim = "off" })),
-        if (p.anim != "off") Section("Options", listOf(Row.Slider("Speed", .5f, 2f, { p.animSpeed }, { p.animSpeed = it }) { String.format("%.2f×", it) },
+        if (p.anim != "off") Section("Options", listOf(Row.Slider("Speed", .5f, 2f, { p.animSpeed }, { p.animSpeed = it }) { String.format(java.util.Locale.getDefault(), "%.2f×", it) },
             if (p.anim == "full") Row.Choice("Going home", listOf("fly" to "Icons fly back into place", "zoom" to "Zoom the whole screen", "fade" to "Fade", "none" to "None"), { p.homeAnim }) { p.homeAnim = it } else null,
             if (p.anim == "full") Row.Choice("Opening apps", listOf("grow" to "App grows from its icon, Home Screen zooms past", "zoom" to "App grows from its icon", "fade" to "Fade", "system" to "Android default", "none" to "None"), { p.launchAnim }) { p.launchAnim = it } else null,
             Row.Toggle("Jiggle while editing", null, { p.jiggle }) { p.jiggle = it })) else null,
@@ -395,6 +395,7 @@ class SettingsActivity : Activity() {
                 "Uninstalling isn’t needed: this returns Frost to how it was when first installed."),
         ))
     }
+    @android.annotation.SuppressLint("ApplySharedPref")   // written to disk before the activity restarts
     private fun eraseAll() {
         try { getSystemService(android.app.job.JobScheduler::class.java)?.cancelAll() } catch (_: Exception) {}
         try { contentResolver.persistedUriPermissions.forEach { contentResolver.releasePersistableUriPermission(it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } } catch (_: Exception) {}

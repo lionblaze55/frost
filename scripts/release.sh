@@ -38,7 +38,7 @@ echo "version $ver (code $new_code)"
 # GRADLE=/path/to/gradle overrides the wrapper (e.g. offline)
 if [[ -n "${GRADLE:-}" ]]; then gradle="$GRADLE"; elif [[ -x ./gradlew ]]; then gradle=./gradlew; else gradle=gradle; fi
 "$gradle" :app:assembleRelease :app:lintRelease --quiet
-grep -q "^0 errors" app/build/reports/lint-results-release.txt || { echo "lint found errors: see app/build/reports/lint-results-release.html" >&2; exit 1; }
+grep -qE "^(No issues found|0 errors, 0 warnings)" app/build/reports/lint-results-release.txt || { echo "lint found problems: see app/build/reports/lint-results-release.html" >&2; exit 1; }
 
 apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
 if [[ "$apk" == *unsigned* ]]; then

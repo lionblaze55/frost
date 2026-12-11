@@ -282,5 +282,5 @@ object Calc {
         expr = { var v = term(); while (true) { v = if (eat('+')) v + term() else if (eat('-')) v - term() else break }; v }
         return try { val v = expr(); if (i != s.length || v.isNaN() || v.isInfinite()) null else v } catch (e: Exception) { null }
     }
-    fun fmt(v: Double): String = if (v == Math.floor(v) && kotlin.math.abs(v) < 1e15) String.format("%,d", v.toLong()) else String.format("%,.10f", v).trimEnd('0').trimEnd('.')
+    fun fmt(v: Double): String = if (v == Math.floor(v) && kotlin.math.abs(v) < 1e15) String.format(java.util.Locale.getDefault(), "%,d", v.toLong()) else String.format(java.util.Locale.getDefault(), "%,.10f", v).trimEnd('0').trimEnd('.')
 }

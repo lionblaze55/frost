@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -13,10 +14,13 @@
         android:label="Frost"
         android:icon="@drawable/ic_frost"
         android:roundIcon="@drawable/ic_frost"
+        tools:ignore="UnusedAttribute"
         android:theme="@style/Frost.Home"
         android:supportsRtl="true"
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="false">
+        <!-- enableOnBackInvokedCallback: Android 13+ only; false keeps Back going to onBackPressed. Portrait below:
+             a phone home screen doesn't rotate (tablets are still allowed through HomeView's size checks). -->
 
         <activity
             android:name=".LauncherActivity"
@@ -27,6 +31,7 @@
             android:excludeFromRecents="true"
             android:resumeWhilePausing="true"
             android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi"
             android:windowSoftInputMode="adjustNothing"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection">
             <intent-filter>
