@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.4
+- Optional widget setup is now only checked on Android 12 and newer, where it exists (no change in behaviour on older phones).
+- Calculator results and the animation speed label follow your phone's number format explicitly.
+- Under the hood: the dock, wallpaper layer and Search button live in their own file, and the build is lint-clean, with checks to keep it that way.
+- Website: loads faster and contacts no other servers (the font is now served from the site itself), is split into separate page, style and script files, and shows a proper preview picture when the link is shared.
+
 ## 2.8.3
 - Fixed: Undo now works after **Organize apps into folders** or **Reset Home Screen layout**. Entering edit mode used to clear the undo history, so the Edit menu's Undo had nothing to undo.
 - New wiki covering every feature and setting, plus guides for developers (architecture, contributing, releasing), a Gradle wrapper, and scripts to check and release builds.

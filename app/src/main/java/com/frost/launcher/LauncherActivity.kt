@@ -111,7 +111,7 @@ class LauncherActivity : Activity() {
     }
     private fun configureOrPlace() {
         val p = pendingWidget ?: return
-        val optional = Build.VERSION.SDK_INT >= 28 && (p.info.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0
+        val optional = Build.VERSION.SDK_INT >= 31 && (p.info.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0
         if (p.info.configure != null && (!optional || p.customize)) {
             try {
                 fa.widgets.host.startAppWidgetConfigureActivityForResult(this, p.id, 0, REQ_CONFIGURE, userLaunch()); awaitingConfig = true
@@ -148,7 +148,7 @@ class LauncherActivity : Activity() {
     }
     /** widgets whose settings screen Android lets us skip (Android 12+) */
     fun setupOptional(info: android.appwidget.AppWidgetProviderInfo) =
-        Build.VERSION.SDK_INT >= 28 && (info.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0
+        Build.VERSION.SDK_INT >= 31 && (info.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0
     /** widget being edited in its own settings screen: rebuilt fresh when the user comes back */
     private var reconfiguring: WidgetItem? = null
     fun reconfigureWidget(w: WidgetItem) {

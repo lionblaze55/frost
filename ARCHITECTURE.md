@@ -17,7 +17,8 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 | File | Responsibility |
 |---|---|
 | `LauncherActivity.kt` | `FrostApp` (process-wide singletons), `BadgeService` (notification counts), and the home activity: window setup, Home/Back, resume, settings and app-change listeners, the widget bind/setup flow |
-| `HomeView.kt` | The whole home screen: pages, dock, Search button and dots, touch handling, paging, edit mode, drag and drop, overlays' background blur, app-open and going-home animations |
+| `HomeView.kt` | The whole home screen: pages, touch handling, paging, edit mode, drag and drop, overlays' background blur, app-open and going-home animations |
+| `HomeChrome.kt` | What HomeView draws but doesn't lay out: the wallpaper layer (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`) |
 | `IconView.kt` | One item on the home screen: app icon, folder tile or hosted widget, with its name, badge, delete badge and resize handle |
 | `FolderView.kt` | An open folder: the panel, its pages, the name field in edit mode |
 | `MenuView.kt` | Long-press menus for apps, folders, widgets and the Edit menu |
@@ -118,5 +119,6 @@ A backup is one JSON file: the saved layout plus every setting with its type, ex
 
 ## Checking your work
 
-- `scripts/check.sh`: build, lint, and the checks above.
+- `scripts/check.sh`: build, lint, and the checks above. Lint is kept at **zero warnings**, so a new one stands out. When a warning is deliberate, suppress it at that spot with a comment saying why (`@SuppressLint("…")  // reason`), or in the `lint` block of `app/build.gradle.kts` if it's project-wide.
+- CI (`.github/workflows/build.yml`) builds and lints every push and pull request, and keeps the debug APK as a download.
 - There's no automated UI test suite, so test on a real phone. Cover gestures, edit mode, folders, widgets with and without setup screens, and both light and dark mode.

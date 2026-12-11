@@ -1,4 +1,4 @@
-# Frost Launcher 2.8.3
+# Frost Launcher 2.8.4
 
 Frost is a free, open-source home screen for Android with a soft, frosted look. You get a tidy icon grid, a floating dock, folders that zoom open, real widgets and smooth, springy animations. It's written in Kotlin from scratch, with no AndroidX and no WebView. It also has no internet permission and no analytics, so it can't send anything anywhere.
 
@@ -38,7 +38,7 @@ Debug builds install next to the release as `com.frost.launcher.debug`, so you c
 
 ## The website
 
-The website lives in [`docs/`](docs/index.html), and GitHub Pages serves it from there. The download button points at `docs/Frost.apk`, so swap in the new APK with each release. The screen pictures are drawings for now. To use real screenshots instead, add `home.png`, `folder.png`, `library.png`, `today.png`, `menu.png` and `edit.png` to `docs/screenshots/` and they'll replace the drawings on their own.
+The website lives in [`docs/`](docs/), and GitHub Pages serves it from there. It has no build step and loads nothing from other servers. [docs/README.md](docs/README.md) explains its files, how to swap in real screenshots and how to preview it locally.
 
 ## Good to know
 

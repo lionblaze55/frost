@@ -14,7 +14,9 @@ if [[ -n "${GRADLE:-}" ]]; then gradle="$GRADLE"; elif [[ -x ./gradlew ]]; then 
 echo "building and linting…"
 "$gradle" :app:assembleDebug :app:lintDebug --quiet
 report=app/build/reports/lint-results-debug.txt
-if ! grep -q "^0 errors" "$report"; then echo "✗ lint errors: see app/build/reports/lint-results-debug.html"; fail=1; else echo "✓ lint: $(tail -1 "$report")"; fi
+# Lint is kept at zero warnings, so a new one stands out. Deliberate exceptions are marked where they happen
+# (@SuppressLint with a reason, or the lint block in app/build.gradle.kts).
+if ! grep -q "^0 errors, 0 warnings" "$report" && ! grep -q "^No issues found" "$report"; then echo "✗ lint: $(tail -1 "$report"). See app/build/reports/lint-results-debug.html"; fail=1; else echo "✓ lint: no errors or warnings"; fi
 
 # Allocating in onDraw stutters scrolling and animations (lint calls it DrawAllocation)
 if grep -q "DrawAllocation\]" "$report"; then echo "✗ objects allocated in onDraw (DrawAllocation in the lint report)"; fail=1; else echo "✓ no allocations in onDraw"; fi

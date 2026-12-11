@@ -39,6 +39,7 @@ object Backup {
     }
 
     /** returns false if this isn't a Frost backup */
+    @android.annotation.SuppressLint("ApplySharedPref")   // settings must be on disk before the screens reload them
     fun restore(fa: FrostApp, o: JSONObject): Boolean {
         if (!o.has("frost")) return false
         o.optJSONObject("layout")?.let { fa.model.snapshot(); fa.model.L = Layout.fromJson(it); fa.model.sync(); fa.model.save() }
