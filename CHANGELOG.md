@@ -1,0 +1,56 @@
+# Changelog
+
+## 2.8
+- Settings wording reworked: the default icon shape is now called **Smooth**, the clearer material is **Glass**, and the animation choices describe what they do (Icons fly back into place; App grows from its icon). Your existing choices carry over, including from older backups.
+- Website redrawn from Frost's own layout measurements, with the real app icon.
+
+## 2.7.2
+- Settings → About has a Support Frost on Ko-fi link.
+- Project website in `docs/`.
+
+## 2.7.1
+- Folders opened in edit mode can be renamed: the name turns into a text field, and the apps inside jiggle and can be removed, the same as when you enter edit mode with a folder already open.
+
+## 2.7
+- Today View holds several widgets in a column, each Full Page, Large or Medium. Full Page widgets fill the screen, and the page snaps between them. A widget's own list scrolls before the page does.
+- Long-press a Today widget for its size, Edit Widget, Move Up/Down, Add Widget and Remove Widget.
+- Optional search field at the top of Today View (Settings → Home screen & dock → Search on Today View).
+- New setting: Swipe right from Home: Today View, open an app, or nothing. Pull right on the first page until it buzzes, then let go, to open the app.
+- The widget gallery's Today View mode offers Full Page, Large and Medium.
+- A Today widget from 2.6 becomes a Full Page widget.
+
+## 2.6
+- Today View holds a full-screen widget from any app (RSS reader, Google News, calendar…), on the same frosted backing as Home Screen widgets. Add one from the empty page; long-press it for Change Widget, Edit Widget and Remove Widget. Widgets that need setting up open their setup first.
+- The Today widget is saved with your layout and in backups, and isn't affected by Home Screen undo/redo or reset.
+- The widget gallery has a Today View mode: a full-page preview and Add to Today View, with no size choice.
+
+## 2.5.3
+- Long-press menu for apps is now **Hide App** and **Delete App** (the same pair as in App Library). The edit-mode ✕ on an app asks whether to hide or delete it. "Remove from Home" is gone: hiding is the one way to take an app off the Home Screen.
+- Unhiding an app puts it back on the Home Screen, including Frost's own settings icon.
+- App Library:
+  - The Home button goes straight home even when the search bar is active, instead of only clearing the search.
+  - Back leaves App Library unless you've typed a search.
+  - Opening an app from App Library clears the search for next time; with "Open keyboard in App Library" on, the keyboard comes back when you return.
+  - Names starting with an accented letter are filed under the plain letter (É under E), and all other names share one # section at the end, instead of a second # section.
+  - Search ignores accents.
+- Settings: turning App Library on or off shows or hides its keyboard option straight away.
+
+## 2.5.2
+- App Library: a jump from the letter strip lands just below the list's soft top edge, the same place rows become clear when you scroll by finger.
+
+## 2.5.1
+- App Library: no vibration while jumping through letters. The list no longer scrolls up through the search bar.
+
+## 2.5
+- App Library rebuilt: opens straight to an A–Z list with a search field that responds anywhere on the bar, a letter strip on the right, and a collapsed Hidden Apps row at the bottom. Smart categories removed.
+- New setting: Open keyboard in App Library.
+- Clean-up and speed: removed troubleshooting leftovers and the unused test setup; less work per frame while paging and animating (no repeated layouts, fewer redraws of dock folders and page dots, cached app-name truncation).
+
+## 2.4.x
+- Widgets: real Android widgets in Small, Medium and Large, resizable, with Edit Widget. Widgets that need setting up open their setup first, including on Android 14 and later. Widgets accept taps.
+- Going-home animation also plays when Frost first starts.
+- Folders: every folder page shows its apps; apps on hidden folder pages can't be tapped at the screen edges; a folder left with one app turns back into that app; a folder bumped by a drag returns to its place.
+- Empty pages disappear without going through Edit → Done.
+- Uninstalled apps leave the Home Screen at once.
+- The Android Home gesture no longer opens Frost's search.
+- Long-press menus only pick a row you slide your finger onto.
