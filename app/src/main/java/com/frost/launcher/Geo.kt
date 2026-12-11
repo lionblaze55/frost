@@ -61,6 +61,10 @@ class Geo(val w: Int, val h: Int, val dp: Float, val top: Int, val bottom: Int, 
         val total = (n - 1) * sp + icon; val x0 = (w - total) / 2
         return List(n) { (x0 + it * sp) to y }
     }
+    /** an open folder's width: 5.2 icons, so its 3×3 grid has room to breathe (narrower on small screens) */
+    val folderW: Int get() = min(icon * 5.2f, w - 40 * dp).roundToInt()
+    /** the folder icon's mini apps are scaled like the open folder, so the zoom between them lines up */
+    val miniFrac: Float get() = icon.toFloat() / folderW
     val cellW get() = (pitchX - 2).coerceAtLeast(icon.toFloat()).roundToInt()
     val labelSize get() = (if (icon < 52 * dp) 10.5f else if (icon < 58 * dp) 11f else 11.5f)
     companion object {

@@ -89,7 +89,7 @@ class IconView(private val home: HomeView) : FrameLayout(home.context) {
         when (it) {
             is AppItem -> { val a = app ?: return; bmp = home.icons.get(a, iconPx) { r -> if (item === it) { bmp = r; invalidate() } } }
             is FolderItem -> {
-                val m = (iconPx * .2133f).roundToInt()
+                val m = (iconPx * home.geo.miniFrac).roundToInt()
                 minis = it.apps.take(9).map { k -> home.repo.apps[k]?.let { a -> home.icons.get(a, m) { _ -> if (item === it) { minis = it.apps.take(9).map { kk -> home.repo.apps[kk]?.let { aa -> home.icons.peek(aa, m) } }; invalidate() } } } }
                 label = it.name
             }
@@ -141,7 +141,7 @@ class IconView(private val home: HomeView) : FrameLayout(home.context) {
         when (it) {
             is AppItem -> bmp?.let { b -> c.drawBitmap(b.bmp, null, rf.of(0f, 0f, s, s), bp) } ?: run { delP.color = 0x30FFFFFF; c.drawPath(shape, delP) }
             is FolderItem -> {
-                val m = s * .2133f; val g = s * .0645f; val p = (s - 3 * m - 2 * g) / 2
+                val m = s * home.geo.miniFrac; val p = s * .115f; val g = (s - 2 * p - 3 * m) / 2
                 minis.forEachIndexed { i, b -> if (b != null) c.drawBitmap(b.bmp, null, rf.of(p + (i % 3) * (m + g), p + (i / 3) * (m + g), p + (i % 3) * (m + g) + m, p + (i / 3) * (m + g) + m), bp) }
             }
             is WidgetItem -> {}

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.8.2
+- Open folders are wider, so their apps have more space around them, and the small preview on folder icons matches the new spacing.
+
 ## 2.8.1
 - An open folder's name is now large regular-weight text instead of bold, and so is the rename box in edit mode.
 

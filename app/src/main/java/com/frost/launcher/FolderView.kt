@@ -31,7 +31,7 @@ class FolderView(
 ) : FrameLayout(home.context) {
     private val g = home.geo
     private val I = g.icon; private val lab = g.labelH
-    private val pw = min(I / .2133f, home.width - dp(40f)).roundToInt()
+    private val pw = g.folderW
     private val padX = (pw * .115f).roundToInt()
     private val pitchX = (pw - 2 * padX - I) / 2f
     private val rowP = max(pitchX, I + lab + dp(10f))
