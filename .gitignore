@@ -1,0 +1,13 @@
+.gradle/
+build/
+app/build/
+local.properties
+signing/
+shots/
+*.apk
+*.keystore
+*.p12
+
+# the website's download button
+!docs/Frost.apk
+.kotlin/
