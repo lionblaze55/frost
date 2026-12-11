@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.8.1
+- An open folder's name is now large regular-weight text instead of bold, and so is the rename box in edit mode.
+
 ## 2.8
 - Settings wording reworked: the default icon shape is now called **Smooth**, the clearer material is **Glass**, and the animation choices describe what they do (Icons fly back into place; App grows from its icon). Your existing choices carry over, including from older backups.
 - Website redrawn from Frost's own layout measurements, with the real app icon.

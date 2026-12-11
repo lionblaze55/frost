@@ -42,7 +42,7 @@ class FolderView(
 
     private val panel = Panel()
     private val inner = FrameLayout(context).apply { clipChildren = false }
-    private val titleView = TextView(context).style(32f, 0xFFFFFFFF.toInt(), Fonts.bold, .01f).apply { text = title; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = android.view.Gravity.CENTER; setShadowLayer(dp(8f), 0f, dp(1f), 0x1F000000) }
+    private val titleView = TextView(context).style(32f, 0xFFFFFFFF.toInt(), Fonts.regular, .01f).apply { text = title; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = android.view.Gravity.CENTER; setShadowLayer(dp(8f), 0f, dp(1f), 0x1F000000) }
     private var titleEdit: EditText? = null
     private val fviews = LinkedHashMap<String, IconView>()
     private var page = 0
@@ -141,7 +141,7 @@ class FolderView(
         if (readOnly || f == null) return
         if (on) {
             val e = EditText(context).apply {
-                setText(f.name); setSelectAllOnFocus(true); style(26f, 0xFFFFFFFF.toInt(), Fonts.bold, 0f)
+                setText(f.name); setSelectAllOnFocus(true); style(26f, 0xFFFFFFFF.toInt(), Fonts.regular, 0f)
                 background = roundRect(0x38FFFFFF, dp(12f)); setPadding(dpi(14f), 0, dpi(14f), 0); isSingleLine = true; gravity = android.view.Gravity.CENTER
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS; imeOptions = EditorInfo.IME_ACTION_DONE
                 setOnEditorActionListener { _, _, _ -> commitTitle(); clearFocus(); true }
