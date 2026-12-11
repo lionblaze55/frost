@@ -84,13 +84,13 @@ nav>a:not(.logo){text-decoration:none;font-weight:600;opacity:.88;font-size:15px
 .tile svg{position:static;width:52%;height:52%}
 .lab{left:-4.29cqw;width:23.77cqw;top:16.65cqw;text-align:center;font-size:2.8cqw;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 .2cqw .7cqw rgba(0,0,0,.45)}
 .fold .tile{background:rgba(70,70,70,.42);backdrop-filter:blur(3cqw) saturate(1.4)}
-.mini{width:21.33%;height:21.33%;border-radius:26%}
+.mini{width:19.23%;height:19.23%;border-radius:26%}
 .dock{left:2.69cqw;right:2.69cqw;top:197.31cqw;height:22.69cqw;border-radius:8.39cqw;background:rgba(40,40,40,.34);backdrop-filter:blur(5cqw) saturate(1.5)}
 .pill{top:186.85cqw;height:7.31cqw;left:50%;transform:translateX(-50%);width:21.2cqw;border-radius:3.66cqw;background:rgba(40,40,40,.36);backdrop-filter:blur(5cqw) saturate(1.5)}
 .pill svg{left:2.43cqw;top:1.96cqw;width:3.4cqw;height:3.4cqw}.pill span{left:7.05cqw;top:0;line-height:7.31cqw;font-size:3.4cqw;font-weight:600}
 .scene.blurred{inset:0;filter:blur(1.4cqw)}.scene{inset:0}
-.panel{left:14.4cqw;top:64.45cqw;width:71.19cqw;height:80.69cqw;border-radius:8.9cqw;background:rgba(42,42,42,.55);backdrop-filter:blur(5cqw) saturate(1.4)}
-.ftitle{left:14.4cqw;width:71.19cqw;top:50.35cqw;height:11.18cqw;line-height:11.18cqw;text-align:center;font-size:7.78cqw;font-weight:400;text-shadow:0 .3cqw 2cqw rgba(0,0,0,.15)}
+.panel{left:10.51cqw;top:63.5cqw;width:78.98cqw;height:82.59cqw;border-radius:9.87cqw;background:rgba(42,42,42,.55);backdrop-filter:blur(5cqw) saturate(1.4)}
+.ftitle{left:10.51cqw;width:78.98cqw;top:49.4cqw;height:11.18cqw;line-height:11.18cqw;text-align:center;font-size:7.78cqw;font-weight:400;text-shadow:0 .3cqw 2cqw rgba(0,0,0,.15)}
 .bar{left:3.89cqw;right:3.89cqw;top:8.26cqw;height:9.24cqw;border-radius:2.43cqw;background:rgba(255,255,255,.2)}
 .bar svg{left:2.43cqw;top:2.67cqw;width:3.89cqw;height:3.89cqw}.bar span{left:8.26cqw;line-height:9.24cqw;font-size:4.13cqw;color:rgba(255,255,255,.7)}
 .lh{left:4.86cqw;font-size:3.65cqw;font-weight:600;color:rgba(255,255,255,.7)}
@@ -244,7 +244,7 @@ const at=(x,y)=>`left:${x.toFixed(2)}cqw;top:${y.toFixed(2)}cqw`;
 const tile=(a,size)=>`<div class="tile" style="background:${gr(a[2],a[3])}">${svg(a[1],a[4]||'#fff')}</div>`;
 const icon=(a,x,y,{lab=true,del=false,jig=false,k=0}={})=>`<div class="ic${jig?' jig'+(k%2?' b':''):''}" style="${at(x,y)}">${del?'<i class="del"></i>':''}${tile(a)}${lab?`<span class="lab">${a[0]}</span>`:''}</div>`;
 const UT=[15,10,18,2,5,13,22,23,14];
-const folderIcon=(x,y,o={})=>`<div class="ic fold${o.jig?' jig':''}" style="${at(x,y)}">${o.del?'<i class="del"></i>':''}<div class="tile">${UT.map((i,j)=>`<i class="mini" style="left:${(11.55+(j%3)*27.78).toFixed(2)}%;top:${(11.55+Math.floor(j/3)*27.78).toFixed(2)}%;background:${gr(A[i][2],A[i][3])}"></i>`).join('')}</div><span class="lab">Utilities</span></div>`;
+const folderIcon=(x,y,o={})=>`<div class="ic fold${o.jig?' jig':''}" style="${at(x,y)}">${o.del?'<i class="del"></i>':''}<div class="tile">${UT.map((i,j)=>`<i class="mini" style="left:${(11.5+(j%3)*28.89).toFixed(2)}%;top:${(11.5+Math.floor(j/3)*28.89).toFixed(2)}%;background:${gr(A[i][2],A[i][3])}"></i>`).join('')}</div><span class="lab">Utilities</span></div>`;
 const HOME=[0,1,2,3,4,5,6,7,8,9,10,-1,11,12,24,16,25,19,26,1,7,3,9,6];
 const grid=(o={})=>HOME.map((ai,s)=>{const x=MX+(s%4)*PX,y=GT+Math.floor(s/4)*PY;return ai<0?folderIcon(x,y,o):icon(A[ai],x,y,{...o,k:s})}).join('');
 const dock=(o={})=>`<div class="dock"></div>`+[20,21,17,8].map((ai,i)=>icon(A[ai],MX+i*PX,DY,{...o,lab:false,k:i})).join('');
@@ -255,7 +255,7 @@ const bar=t=>`<div class="bar">${svg('search','rgba(255,255,255,.7)')}<span>${t}
 const S={
  home:()=>homeScene()+status,
  folder:()=>`<div class="scene blurred">${homeScene()}</div><div class="shade"></div>${status}<div class="ftitle">Utilities</div><div class="panel"></div>`+
-   UT.map((ai,j)=>icon(A[ai],14.4+8.15+(j%3)*19.86,64.45+7.5+Math.floor(j/3)*22.71)).join(''),
+   UT.map((ai,j)=>icon(A[ai],10.51+9.07+(j%3)*22.82,63.5+8.33+Math.floor(j/3)*22.82)).join(''),
  library:()=>{
    const L={};for(const a of A){const k=a[0][0];(L[k]=L[k]||[]).push(a)}
    const keys=Object.keys(L).sort();let y=19.44,h='';
