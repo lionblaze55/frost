@@ -106,8 +106,16 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
     }
 
     fun rebuild() { layoutBar(); fill(); dirty = false }
+    private var idleQueued = false
+    /** rebuild once the main thread has nothing else to do, so it's ready before anyone swipes here */
+    fun rebuildWhenIdle() {
+        dirty = true
+        if (idleQueued) return
+        idleQueued = true
+        android.os.Looper.myQueue().addIdleHandler { idleQueued = false; if (dirty) rebuild(); false }
+    }
     /** draws every listed app's icon in the background, so the list is ready before anyone scrolls it */
-    fun prefetchIcons() { for (r in rows) if (r is Row.AppRow) home.icons.get(r.app, iconSize) { } }
+    fun prefetchIcons() { if (dirty) rebuild(); for (r in rows) if (r is Row.AppRow) home.icons.get(r.app, iconSize) { } }
     fun invalidateFrost() {}
     /** swiped to: refresh if apps changed; open the keyboard if the user wants it straight away */
     fun onShow() {
@@ -140,8 +148,9 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
             // É files under E; digits, symbols and other scripts share one "#" section at the end
             fun letter(a: App) = fold(a.label).firstOrNull()?.uppercaseChar()?.let { if (it in 'A'..'Z') it.toString() else "#" } ?: "#"
             var last = ""
-            for (a in apps.sortedWith(compareBy<App>({ if (letter(it) == "#") 1 else 0 }, { fold(it.label) }))) {
-                val l = letter(a)
+            // each app's section and sort name, worked out once rather than on every comparison of the sort
+            val keyed = apps.map { Triple(it, letter(it), fold(it.label)) }.sortedWith(compareBy({ if (it.second == "#") 1 else 0 }, { it.third }))
+            for ((a, l) in keyed) {
                 if (l != last) { headerPos[l] = out.size; out += Row.Header(l); last = l }
                 out += Row.AppRow(a)
             }
@@ -156,7 +165,8 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
 
     private val folded = HashMap<String, String>()
     /** lower case without accents, cached per label */
-    private fun fold(s: String) = folded.getOrPut(s) { java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase() }
+    private fun fold(s: String) = folded.getOrPut(s) { java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(MARKS, "").lowercase() }
+    private companion object { val MARKS = Regex("\\p{Mn}+") }
     private val iconSize get() = dpi(40f)
     private val adapter: BaseAdapter = object : BaseAdapter() {
         override fun getCount() = rows.size

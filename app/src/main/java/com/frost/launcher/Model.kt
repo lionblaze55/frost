@@ -281,7 +281,7 @@ class Model(private val ctx: Context, private val prefs: Prefs, private val repo
         val vis = repo.apps.values.filter { !it.self && it.key !in L.hidden }
         val scored = vis.mapNotNull { a -> usage[a.key]?.let { u -> val age = (t - u.second) / 3.6e6; a.key to (u.first / (1 + age / 24) + if (age < 1) 5 else 0) } }
             .sortedByDescending { it.second }.map { it.first }.toMutableList()
-        for (k in sortedKeys(vis.map { it.key })) { if (scored.size >= n) break; if (k !in scored) scored += k }
+        if (scored.size < n) { val have = scored.toHashSet(); for (k in sortedKeys(vis.map { it.key })) { if (scored.size >= n) break; if (have.add(k)) scored += k } }
         return scored.take(n)
     }
 

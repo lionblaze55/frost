@@ -233,12 +233,13 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
             web(t, eng.first, eng.second + Uri.encode(t))
         }
     }
+    private companion object { val WORDS = Regex("[\\s\\-_.&]+") }
     private fun score(label: String, q: String): Double {
         val l = label.lowercase()
         if (q.isEmpty()) return 0.0
         if (l == q) return 100.0
         if (l.startsWith(q)) return 90 - l.length * .1
-        val words = l.split(Regex("[\\s\\-_.&]+"))
+        val words = l.split(WORDS)
         if (words.any { it.startsWith(q) }) return 70.0
         if (words.joinToString("") { it.take(1) }.startsWith(q)) return 55.0
         if (l.contains(q)) return 40.0

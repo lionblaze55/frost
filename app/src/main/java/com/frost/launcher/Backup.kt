@@ -54,6 +54,7 @@ object Backup {
                 try { when (t) { "b" -> e.putBoolean(k, v as Boolean); "i" -> e.putInt(k, (v as Number).toInt()); "l" -> e.putLong(k, (v as Number).toLong()); "f" -> e.putFloat(k, (v as Number).toFloat()); else -> e.putString(k, v.toString()) } } catch (_: Exception) {}
             }
             e.commit()
+            fa.prefs.dropCaches()   // before migrate(), so it checks the restored values, not the ones held in memory
             fa.prefs.migrate()
         }
         fa.prefs.dropCaches(); fa.icons.invalidate()

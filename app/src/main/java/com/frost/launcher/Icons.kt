@@ -31,14 +31,20 @@ import kotlin.math.sin
 /** Icon outlines. Smooth uses continuous corners (a superellipse, n≈5); Samsung One UI is rounder (n≈3.4). */
 object Shapes {
     val names = linkedMapOf("smooth" to "Smooth", "oneui" to "One UI", "circle" to "Circle", "rounded" to "Rounded Square", "square" to "Square")
-    private val cache = HashMap<String, Path>()
-    fun path(shape: String, size: Float): Path = cache.getOrPut("$shape@$size") {
-        when (shape) {
+    // Looked up by every icon on every frame, so the lookup allocates nothing (a string key would). There are only
+    // ever a handful of shape/size pairs; icons render on two background threads too, hence the lock.
+    private class Entry(val shape: String, val size: Float, val path: Path)
+    private val cache = ArrayList<Entry>()
+    fun path(shape: String, size: Float): Path = synchronized(cache) {
+        for (i in cache.indices) { val e = cache[i]; if (e.size == size && e.shape == shape) return e.path }
+        if (cache.size >= 48) cache.clear()   // sizes change with the grid; never let old ones pile up
+        val p = when (shape) {
             "circle" -> Path().apply { addCircle(size / 2, size / 2, size / 2, Path.Direction.CW) }
             "rounded" -> Path().apply { addRoundRect(0f, 0f, size, size, size * .2f, size * .2f, Path.Direction.CW) }
             "square" -> Path().apply { addRoundRect(0f, 0f, size, size, size * .07f, size * .07f, Path.Direction.CW) }
             else -> superellipse(if (shape == "oneui") 3.4 else 5.0, size)
         }
+        cache += Entry(shape, size, p); p
     }
     private fun superellipse(n: Double, s: Float): Path {
         val p = Path(); val N = 160; val r = s / 2
@@ -65,7 +71,15 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
 
     fun isDark() = prefs.theme == "dark" || (prefs.theme == "auto" && (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
     fun style(): String = if (prefs.iconStyle == "auto") (if (isDark()) "dark" else "default") else prefs.iconStyle
-    private fun key(app: App, size: Int) = "${app.key}|${app.version}|$size|${style()}|${prefs.shape}|${prefs.wrapLegacy}|${prefs.tintHue}|${prefs.tintSat}|${prefs.tintLight}|${prefs.iconPack}|${prefs.packShape}|${prefs.packUnthemed}|${prefs.iconOverride(app.key)}|$generation"
+    // The settings part of the cache key is the same for every icon, so it's built once and reused until a setting
+    // changes or the cache is cleared, instead of reading a dozen settings for every icon looked up.
+    private var styleKey = ""; private var styleKeyAt = -1L
+    private fun styleKey(): String {
+        val at = prefs.generation.toLong() shl 32 or (generation.toLong() and 0xFFFFFFFFL)
+        if (at != styleKeyAt) { styleKey = "${style()}|${prefs.shape}|${prefs.wrapLegacy}|${prefs.tintHue}|${prefs.tintSat}|${prefs.tintLight}|${prefs.iconPack}|${prefs.packShape}|${prefs.packUnthemed}|$generation"; styleKeyAt = at }
+        return styleKey
+    }
+    private fun key(app: App, size: Int) = "${app.key}|${app.version}|$size|${prefs.iconOverride(app.key)}|${styleKey()}"
     fun invalidate() { generation++; cache.evictAll() }
 
     /** the icon an icon pack gives this app: a per-app pick first, then the chosen pack's own mapping */
