@@ -221,6 +221,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         cur = cur.coerceIn(0, pageCount - 1)
         setPos(cur.toFloat())
         updateBadges()
+        search?.refresh()   // an app renamed, hidden or added from search's own menu shows the change at once
     }
 
     /** the cached IconView for [it] (made on first use), bound to the current icon size and edit state */

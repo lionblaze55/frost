@@ -190,6 +190,9 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
     }
     private fun closeSoon() = postDelayed({ closeInstant() }, 300)
 
+    /** redraws the open results, e.g. after an app was renamed or hidden from them */
+    fun refresh() { if (visibility == VISIBLE) results(input.text.toString()) }
+
     fun results(raw: String) {
         body.removeAllViews(); topAction = null
         val q = raw.trim().lowercase()

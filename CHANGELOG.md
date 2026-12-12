@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.9.1
+- Fixed: long-pressing an app in search and then closing the menu turned off search's blur, so the home screen showed through over the suggestions. The menu now leaves search's background alone.
+- Search results update straight away when you rename, hide or add an app from search's own long-press menu.
+
 ## 2.9
 - New loading screen: when Frost starts, it shows its logo and a spinner over a blurred copy of your wallpaper until the wallpaper and every icon are ready, then the home screen zooms in, complete. No more icons popping in or things shifting into place. The logo is white on dark wallpapers and black on light ones.
 - New **Restart Frost** button at the bottom of Settings: closes Frost and opens it fresh to clear up anything that looks stuck. Your layout and settings are kept.
