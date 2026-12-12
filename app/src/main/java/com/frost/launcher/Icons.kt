@@ -80,6 +80,11 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
         return null
     }
 
+    /** true while any requested icon is still being drawn in the background */
+    val busy get() = pending.isNotEmpty()
+    /** called on the main thread each time the last outstanding icon finishes (HomeView's loading screen uses it) */
+    var onIdle: (() -> Unit)? = null
+
     fun peek(app: App, size: Int): IconBmp? = cache.get(key(app, size))
     fun get(app: App, size: Int, ready: (IconBmp) -> Unit): IconBmp? {
         val k = key(app, size)
@@ -92,6 +97,7 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
             main.post {
                 val list = pending.remove(k) ?: return@post
                 if (r != null) { cache.put(k, r); list.forEach { it(r) } }
+                if (pending.isEmpty()) onIdle?.invoke()
             }
         }
         return null

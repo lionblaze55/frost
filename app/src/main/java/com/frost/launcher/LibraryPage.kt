@@ -106,6 +106,8 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
     }
 
     fun rebuild() { layoutBar(); fill(); dirty = false }
+    /** draws every listed app's icon in the background, so the list is ready before anyone scrolls it */
+    fun prefetchIcons() { for (r in rows) if (r is Row.AppRow) home.icons.get(r.app, iconSize) { } }
     fun invalidateFrost() {}
     /** swiped to: refresh if apps changed; open the keyboard if the user wants it straight away */
     fun onShow() {

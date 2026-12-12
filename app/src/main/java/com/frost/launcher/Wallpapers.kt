@@ -61,6 +61,7 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
             val fr = base?.let { blurred(it, (6 * amt * if (glass) .45f else 1f).coerceAtLeast(1f), if (glass) 1.2f else 1.5f) }
             val bk = base?.let { blurred(it, 11f, 1.3f) }
             val lt = base?.let { topLuma(it) > 165 } ?: false
+            saveLoadingBackdrop(bk)
             main.post {
                 if (t != token) return@post
                 wall = if (type == "system") null else base
@@ -148,6 +149,42 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
         Canvas(out).drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(cm) })
         b.recycle(); return out
     }
+    // ---------------------------------------------------------------- loading screen backdrop
+    // The loading screen shows a blurred copy of the wallpaper, but the wallpaper is exactly what Frost is still
+    // loading at that point. So each load saves a small blurred copy (a few KB) for the next start, and the file's name
+    // records whether it's light or dark, for the logo's colour. No copy (first start, or a system wallpaper Android
+    // won't let Frost read) means LoadingView falls back to the wallpaper's colours, or black.
+    private val loadingLight = File(ctx.filesDir, "loading-light.jpg")
+    private val loadingDark = File(ctx.filesDir, "loading-dark.jpg")
+    /** runs on the loader thread; [bk] is the quarter-size blurred wallpaper, or null when there's no readable image */
+    private fun saveLoadingBackdrop(bk: Bitmap?) {
+        try {
+            if (bk == null) { loadingLight.delete(); loadingDark.delete(); return }
+            val small = Bitmap.createScaledBitmap(bk, (bk.width / 2).coerceAtLeast(8), (bk.height / 2).coerceAtLeast(8), true)
+            val light = centreLuma(small) > 160
+            val f = if (light) loadingLight else loadingDark
+            (if (light) loadingDark else loadingLight).delete()
+            val tmp = File(f.path + ".tmp")
+            tmp.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            tmp.renameTo(f)
+            small.recycle()
+        } catch (_: Exception) {}
+    }
+    /** the saved backdrop and whether it's light, if there is one */
+    fun loadingBackdrop(): Pair<Bitmap, Boolean>? {
+        for ((f, light) in listOf(loadingLight to true, loadingDark to false))
+            if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.path)?.let { return it to light }
+        return null
+    }
+    /** average brightness of the middle of [b], where the logo sits */
+    private fun centreLuma(b: Bitmap): Int {
+        var sum = 0L; var n = 0
+        for (y in (b.height * .35f).toInt()..(b.height * .65f).toInt() step 3) for (x in (b.width * .2f).toInt()..(b.width * .8f).toInt() step 3) {
+            val c = b.getPixel(x, y); sum += (Color.red(c) * 3 + Color.green(c) * 6 + Color.blue(c)) / 10; n++
+        }
+        return (sum / n.coerceAtLeast(1)).toInt()
+    }
+
     private fun topLuma(b: Bitmap): Int {
         var sum = 0L; var n = 0
         val y = (b.height * .04f).toInt()

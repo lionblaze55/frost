@@ -18,6 +18,10 @@ If you skipped it, open **Frost Settings**. A **Set Frost as default Home app** 
 
 To go back to your old launcher, pick it in that same Android setting. Frost keeps your layout, so you can switch back and forth.
 
+## The loading screen
+
+When Frost starts (after you install or update it, restart your phone, or tap **Restart Frost**), you'll see the Frost logo and a spinner over a blurred copy of your wallpaper. Frost waits there until your wallpaper and every icon are ready, then the home screen zooms in, complete. The logo is white on dark wallpapers and black on light ones. On the very first start there's no wallpaper copy saved yet, so the background is black.
+
 ## Your first home screen
 
 On a fresh install, Frost guesses your phone, messages, browser and camera apps for the dock. The home screen starts with everyday apps like Settings, Photos, Calendar, Clock and Maps, followed by the rest of your apps from A to Z. From there:

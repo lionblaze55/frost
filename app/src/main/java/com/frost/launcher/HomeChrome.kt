@@ -7,7 +7,10 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
+import android.content.res.ColorStateList
+import android.view.Gravity
 import android.widget.FrameLayout
+import android.widget.ProgressBar
 import kotlin.math.roundToInt
 
 // The parts of the home screen that HomeView draws but that don't take part in layout or touch: the wallpaper layer,
@@ -121,5 +124,40 @@ class Indicator(private val home: HomeView) : View(home.context) {
             val x0 = (width - (n * ds + (n - 1) * gap)) / 2
             for (i in 0 until n) { dotP.color = if (i == hp) 0xFFFFFFFF.toInt() else 0x66FFFFFF; dotP.alpha = ((if (i == hp) 255 else 102) * dotsA).toInt(); c.drawCircle(x0 + i * (ds + gap) + ds / 2, y + h / 2, ds / 2, dotP) }
         }
+    }
+}
+
+/**
+ * Shown over everything while Frost starts, until the layout, the wallpaper and every home screen icon are ready (see
+ * HomeView's loading section): a blurred copy of your wallpaper with the Frost logo and a spinner, white on a dark
+ * wallpaper and black on a light one. The backdrop is the copy [Wallpapers] saved last time. With the system wallpaper
+ * on Android 13+ (which Frost can't read), it's a gradient of the wallpaper's own colours, which Android does share.
+ * On the very first start there's nothing yet, so it's black. It swallows touches while it's up.
+ */
+@SuppressLint("ViewConstructor", "ClickableViewAccessibility")   // built in code; touches are only blocked
+class LoadingView(home: HomeView) : FrameLayout(home.context) {
+    init {
+        var light = false
+        val saved = if (home.prefs.wallType == "system") null else home.walls.loadingBackdrop()
+        when {
+            saved != null -> { background = android.graphics.drawable.BitmapDrawable(resources, saved.first); light = saved.second }
+            android.os.Build.VERSION.SDK_INT >= 27 -> {
+                val wc = try { android.app.WallpaperManager.getInstance(context).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM) } catch (_: Exception) { null }
+                if (wc != null && home.prefs.wallType == "system") {
+                    val a = wc.primaryColor.toArgb(); val b = (wc.secondaryColor ?: wc.primaryColor).toArgb()
+                    background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(a, b))
+                    light = if (android.os.Build.VERSION.SDK_INT >= 31) (wc.colorHints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0
+                        else android.graphics.Color.luminance(a) > .6f
+                } else setBackgroundColor(android.graphics.Color.BLACK)
+            }
+            else -> setBackgroundColor(android.graphics.Color.BLACK)
+        }
+        val ink = if (light) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+        val logo = android.widget.ImageView(context).apply { setImageResource(R.drawable.frost_logo); imageTintList = ColorStateList.valueOf(ink) }
+        addView(logo, LayoutParams(dpi(80f), dpi(80f), Gravity.CENTER))
+        val spin = ProgressBar(context).apply { isIndeterminate = true; indeterminateTintList = ColorStateList.valueOf(ink and 0xB3FFFFFF.toInt()) }
+        // centred 95dp below the logo's centre (logo 80dp, then a 40dp gap); a centred child's top margin moves it by half
+        addView(spin, LayoutParams(dpi(30f), dpi(30f), Gravity.CENTER).apply { topMargin = dpi(190f) })
+        setOnTouchListener { _, _ -> true }
     }
 }
