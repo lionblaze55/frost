@@ -1,0 +1,121 @@
+# Publishes a GitHub release for every new version of Frost.
+#
+# scripts/release.sh bumps the version in app/build.gradle.kts. When that change reaches main, this workflow:
+#   1. reads the version (say 2.9.3) and stops if release v2.9.3 already exists;
+#   2. builds the release APK, signed with Frost's own key from the repository secrets, and runs lint;
+#   3. checks the APK really is signed with that key (an APK signed with any other key can't update Frost);
+#   4. creates tag v2.9.3 and release "Frost 2.9.3", with that version's CHANGELOG section as the notes and
+#      Frost-2.9.3.apk attached.
+#
+# It needs three repository secrets (Settings → Secrets and variables → Actions); see RELEASING.md:
+#   FROST_KEYSTORE        the signing/frost.p12 file, base64-encoded
+#   FROST_STORE_PASSWORD  storePassword from signing/signing.properties
+#   FROST_KEY_PASSWORD    keyPassword from signing/signing.properties
+#
+# You can also run it by hand from the Actions tab (Release → Run workflow), for example after adding the
+# secrets, to release the current version.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [app/build.gradle.kts]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to create the tag and the release
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # SHA-256 of Frost's signing certificate (public; the same as signing/frost-cert.pem)
+  FROST_CERT_SHA256: d7658fc36626747b1e2ce7bca54af146903876ffb764343c775234ee456d50fa
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          [ -n "$v" ] || { echo "::error::couldn't read versionName from app/build.gradle.kts"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "Frost $v is already released, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the changelog has this version
+        if: steps.v.outputs.skip == 'false'
+        run: |
+          v='${{ steps.v.outputs.version }}'
+          # the section from "## <version>" up to the next "## " heading
+          awk -v h="## $v" '$0 == h {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no '## $v' section"; exit 1; }
+          cat notes.md
+
+      - name: Set up the signing key
+        if: steps.v.outputs.skip == 'false'
+        env:
+          FROST_KEYSTORE: ${{ secrets.FROST_KEYSTORE }}
+          FROST_STORE_PASSWORD: ${{ secrets.FROST_STORE_PASSWORD }}
+          FROST_KEY_PASSWORD: ${{ secrets.FROST_KEY_PASSWORD }}
+        run: |
+          if [ -z "$FROST_KEYSTORE" ] || [ -z "$FROST_STORE_PASSWORD" ] || [ -z "$FROST_KEY_PASSWORD" ]; then
+            echo "::error::The signing secrets aren't set. Add FROST_KEYSTORE, FROST_STORE_PASSWORD and FROST_KEY_PASSWORD (see RELEASING.md), then run this workflow again from the Actions tab."
+            exit 1
+          fi
+          mkdir -p signing
+          printf '%s' "$FROST_KEYSTORE" | base64 -d > signing/frost.p12
+          printf 'storeFile=signing/frost.p12\nstorePassword=%s\nkeyAlias=frost\nkeyPassword=%s\n' \
+            "$FROST_STORE_PASSWORD" "$FROST_KEY_PASSWORD" > signing/signing.properties
+
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.skip == 'false'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        if: steps.v.outputs.skip == 'false'
+
+      - name: Build and lint
+        if: steps.v.outputs.skip == 'false'
+        run: |
+          ./gradlew :app:assembleRelease :app:lintRelease --no-daemon
+          grep -qE "^(No issues found|0 errors, 0 warnings)" app/build/reports/lint-results-release.txt \
+            || { echo "::error::lint found problems"; cat app/build/reports/lint-results-release.txt; exit 1; }
+
+      - name: Check the APK is signed with Frost's key
+        if: steps.v.outputs.skip == 'false'
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -1)
+          [ -n "$apk" ] || { echo "::error::the release APK wasn't signed"; exit 1; }
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          got=$("$signer" verify --print-certs "$apk" | sed -nE 's/^Signer #1 certificate SHA-256 digest: ([0-9a-f]+)$/\1/p')
+          if [ "$got" != "$FROST_CERT_SHA256" ]; then
+            echo "::error::the APK is signed with a different key ($got), so it couldn't update Frost. Check the FROST_KEYSTORE secret."
+            exit 1
+          fi
+          cp "$apk" "Frost-${{ steps.v.outputs.version }}.apk"
+          sha256sum "Frost-${{ steps.v.outputs.version }}.apk"
+
+      - name: Publish the release
+        if: steps.v.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v='${{ steps.v.outputs.version }}'
+          gh release create "v$v" "Frost-$v.apk" --title "Frost $v" --notes-file notes.md --target "$GITHUB_SHA"
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf signing

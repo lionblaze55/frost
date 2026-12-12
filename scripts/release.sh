@@ -57,6 +57,5 @@ cat <<EOF
 
 Left to do (see RELEASING.md):
   git add -A && git commit -m "Frost $ver" && git push
-  On GitHub: Releases → Draft a new release → tag v$ver on main, title "Frost $ver",
-  paste the CHANGELOG section, attach dist/Frost-$ver.apk, publish.
+  GitHub then builds, signs and publishes release v$ver by itself (the Release workflow).
 EOF
