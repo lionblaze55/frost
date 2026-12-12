@@ -83,6 +83,12 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     var menu: MenuView? = null
     var search: SearchView? = null
 
+    // loading screen state (see the "loading screen" section): declared before init, which adds the view
+    private var loading: LoadingView? = LoadingView(this)
+    private var wallReady = false
+    private var built = false
+    private var introAfterLoad = false
+    private val loadTimeout = Runnable { reveal() }
     init {
         clipChildren = false
         addView(wallView, LayoutParams(-1, -1))
@@ -93,6 +99,9 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         addView(editBar, LayoutParams(-1, -2))
         addView(overlay, LayoutParams(-1, -1))
         addView(dragLayer, LayoutParams(-1, -1))
+        addView(loading, LayoutParams(-1, -1))
+        icons.onIdle = { checkReady() }
+        postDelayed(loadTimeout, 6000)
         editBar.alpha = 0f; editBar.visibility = GONE
         buildEditBar()
         setOnApplyWindowInsetsListener { _, ins ->
@@ -127,6 +136,8 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         if (w > h && resources.configuration.smallestScreenWidthDp < 600) return
         if (w != wallW || h != wallH) { wallW = w; wallH = h; reloadWallpaper() }
         rebuild()
+        // every home screen icon has been requested by now; the loading screen waits for them
+        if (!built) { built = true; post { checkReady() } }
     }
     private var wallW = 0; private var wallH = 0
     /** a phone held portrait: true for every real Home Screen layout */
@@ -135,7 +146,33 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     fun reloadWallpaper() {
         if (width == 0) return
         act.setShowSystemWallpaper(prefs.wallType == "system")
-        walls.load(width, height) { wallView.invalidate(); dock.invalidate(); ind.invalidate(); invalidateFrost(); act.lightBars(walls.light) }
+        walls.load(width, height) { wallView.invalidate(); dock.invalidate(); ind.invalidate(); invalidateFrost(); act.lightBars(walls.light); wallReady = true; checkReady() }
+    }
+
+    // ---------------------------------------------------------------- loading screen
+    // Frost starts behind a loading screen ([LoadingView]: the logo and a spinner on a blurred copy of the wallpaper) and only shows the home screen once it's
+    // complete, so nothing pops or shifts into place: the layout has been built at the real screen size, the wallpaper
+    // and its blurred copies are made, and every icon on the pages, dock and folder previews has been drawn. Then the
+    // loading screen fades and the going-home animation plays. A timeout reveals the home screen anyway if something
+    // never finishes (an app whose icon fails to load, say).
+    // (state for this lives above init: see the "loading screen" properties)
+    /** true until the home screen has been revealed */
+    val isLoading get() = loading != null
+    private fun checkReady() {
+        if (loading == null || !wallReady || !built || icons.busy) return
+        // one more frame, so the icons that just arrived are drawn underneath before the loading screen fades
+        postOnAnimation { if (loading != null && !icons.busy) reveal() }
+    }
+    private fun reveal() {
+        val l = loading ?: return
+        loading = null
+        removeCallbacks(loadTimeout)
+        act.loaded()
+        if (Motion.off) removeView(l)
+        else l.animate().alpha(0f).setDuration(Motion.d(220)).withEndAction { removeView(l) }.start()
+        if (introAfterLoad) { introAfterLoad = false; returnAnimation() }
+        // App Library's icons aren't needed yet: draw them now in the background, so its list never pops in either
+        postDelayed({ libPage?.prefetchIcons() }, 400)
     }
 
     /**
@@ -375,6 +412,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     }
     /** Frost starting up: the going-home animation, once the first layout exists */
     fun playIntro() {
+        if (loading != null) { introAfterLoad = true; return }   // plays when the loading screen goes
         if (width > 0 && views.isNotEmpty()) { post { returnAnimation() }; return }
         viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
             override fun onGlobalLayout() { if (width > 0 && views.isNotEmpty()) { viewTreeObserver.removeOnGlobalLayoutListener(this); post { returnAnimation() } } }

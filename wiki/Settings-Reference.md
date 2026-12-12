@@ -110,6 +110,10 @@ A list of hidden apps, each with an **Unhide** button.
 
 Reset Icons and Names, Reset Home Screen Layout, Reset All Settings, Erase Frost. See [Backup, restore and reset](Backup-Restore-and-Reset.md#reset).
 
+## Restart Frost
+
+At the bottom of the main settings page. Closes Frost and opens it fresh, which clears up anything that looks stuck or out of place. Your layout and settings are kept.
+
 ## About Frost
 
 Version, license, network access (None) and a link to support Frost on Ko-fi.

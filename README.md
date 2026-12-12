@@ -1,4 +1,4 @@
-# Frost Launcher 2.8.4
+# Frost Launcher 2.9
 
 Frost is a free, open-source home screen for Android with a soft, frosted look. You get a tidy icon grid, a floating dock, folders that zoom open, real widgets and smooth, springy animations. It's written in Kotlin from scratch, with no AndroidX and no WebView. It also has no internet permission and no analytics, so it can't send anything anywhere.
 
@@ -23,6 +23,7 @@ Frost is a free, open-source home screen for Android with a soft, frosted look. 
 - **Badges.** Notification counts or dots, once you give Frost notification access.
 - **Icon packs.** Frost works with Nova/ADW-format packs such as Arcticons and most packs on the Play Store. Apps a pack doesn't cover can borrow its background and mask. Long-press any app and choose **Edit Icon** to pick a different icon from any pack you have. Icons are fitted to your chosen shape, unless you'd rather keep each pack's own.
 - **Backups.** Pick a folder (phone storage, an SD card or a cloud folder). Frost saves your layout, folders, hidden apps, custom icons and settings there on a schedule, anywhere from every 6 hours to every 30 days, and keeps as many copies as you like (3 to 50). You can restore from that folder or from any backup file, or share one.
+- **Clean start.** Frost shows its logo over a blurred copy of your wallpaper until everything is ready, so the home screen never appears half-drawn. If anything ever looks stuck, **Settings → Restart Frost** closes and reopens it, keeping your layout.
 - **Native settings.** Settings and pop-ups use your phone's own controls, so on a Samsung they look like the rest of One UI.
 
 ## Building it

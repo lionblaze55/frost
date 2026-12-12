@@ -1,5 +1,9 @@
 # Troubleshooting and FAQ
 
+## Something looks stuck or out of place
+
+Go to **Settings** and tap **Restart Frost** at the bottom of the main page. Frost closes and opens fresh behind its loading screen, and your layout and settings are kept. If the problem comes back after restarting, please [report it](#somethings-broken).
+
 ## The Home button takes me to my old launcher
 
 Frost isn't your default home app yet. Open Frost Settings and tap **Set Frost as default Home app** at the top, or set it in Android's settings under **Apps → Default apps → Home app**.

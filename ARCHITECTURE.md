@@ -18,7 +18,8 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 |---|---|
 | `LauncherActivity.kt` | `FrostApp` (process-wide singletons), `BadgeService` (notification counts), and the home activity: window setup, Home/Back, resume, settings and app-change listeners, the widget bind/setup flow |
 | `HomeView.kt` | The whole home screen: pages, touch handling, paging, edit mode, drag and drop, overlays' background blur, app-open and going-home animations |
-| `HomeChrome.kt` | What HomeView draws but doesn't lay out: the wallpaper layer (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`) |
+| `HomeChrome.kt` | What HomeView draws but doesn't lay out: the wallpaper layer (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`), and the loading screen (`LoadingView`) |
+| `Restart.kt` | Settings → Restart Frost, and the tiny helper activity that relaunches Frost from its own process |
 | `IconView.kt` | One item on the home screen: app icon, folder tile or hosted widget, with its name, badge, delete badge and resize handle |
 | `FolderView.kt` | An open folder: the panel, its pages, the name field in edit mode |
 | `MenuView.kt` | Long-press menus for apps, folders, widgets and the Edit menu |
@@ -44,8 +45,12 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 
 1. `FrostApp.onCreate` makes the singletons: `Prefs`, `AppRepo` (loads installed apps), `Model` (loads `layout.json`, then syncs with installed apps), `Icons`, `Wallpapers`, `Widgets`, and schedules backups.
 2. `LauncherActivity.onCreate` makes the `HomeView` and sets up the window.
-3. `HomeView.onSizeChanged` loads the wallpaper for the real screen size and calls `rebuild()`.
-4. `onResume` plays the intro (the going-home animation) the first time.
+3. `HomeView` starts with `LoadingView` on top: the logo and a spinner over the blurred wallpaper copy saved last time (`Wallpapers.loadingBackdrop`). The window's own background is black, so no frame is ever blank or half-drawn.
+4. `HomeView.onSizeChanged` loads the wallpaper for the real screen size and calls `rebuild()`, which requests every icon.
+5. When the layout is built, the wallpaper has finished, and `Icons` reports that no icon is still being drawn (`Icons.busy` / `Icons.onIdle`), `HomeView.reveal()` fades the loading screen, makes the window transparent, and plays the intro (the going-home animation). A 6-second timeout reveals the home screen anyway if something never finishes.
+6. Afterwards, App Library's icons are drawn in the background so its list never pops in.
+
+**Restarting:** `Restart.now` saves, starts `RestartActivity` in a separate `:restart` process and exits. The helper relaunches the home screen and exits too. `FrostApp.onCreate` does nothing in that helper process.
 
 ## The layout model
 

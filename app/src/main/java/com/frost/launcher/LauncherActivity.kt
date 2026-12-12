@@ -23,6 +23,8 @@ class FrostApp : Application() {
     lateinit var prefs: Prefs; lateinit var repo: AppRepo; lateinit var model: Model; lateinit var icons: Icons; lateinit var walls: Wallpapers
     override fun onCreate() {
         super.onCreate()
+        // the tiny restart process (see RestartActivity) only relaunches Frost: it must not load or save anything
+        if (Restart.isRestartProcess(this)) return
         prefs = Prefs(this); Motion.prefs = prefs
         repo = AppRepo(this); repo.nameOf = { prefs.labelOverride(it) }; repo.load()
         model = Model(this, prefs, repo); model.load()
@@ -257,6 +259,8 @@ class LauncherActivity : Activity() {
 
     fun openSettings(page: String?) { startActivity(Intent(this, SettingsActivity::class.java).putExtra("page", page)); if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0) }
     fun startSafely(i: Intent) { try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { Dialogs.toast(home, "Not available on this phone") } }
+    /** the home screen is ready: drop the window's black starting background, so the system wallpaper can show through */
+    fun loaded() { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)) }
     fun setShowSystemWallpaper(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) }
     fun lightBars(light: Boolean) {
         if (Build.VERSION.SDK_INT >= 30) window.insetsController?.setSystemBarsAppearance(if (light) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS else 0,

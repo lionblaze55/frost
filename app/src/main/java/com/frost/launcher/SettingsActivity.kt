@@ -182,6 +182,8 @@ class SettingsActivity : Activity() {
             nav("Backup & restore", "box", 0xFFA45AD6.toInt(), "backup") { if (Backup.tree(fa) == null) "Not set up" else if (p.backupEvery == 0) "Manual" else "Automatic" },
             nav("Reset", "undo", 0xFF8A8A92.toInt(), "reset") { "Icons and names, layout, settings, or everything" },
             nav("About Frost", "info", 0xFF3E7BFA.toInt(), "about") { "Version ${BuildConfig.VERSION_NAME}" })),
+        Section(null, listOf(Row.Button("Restart Frost") { Restart.now(this) }),
+            "Closes Frost and opens it fresh. Try this if something looks stuck or out of place. Your layout and settings are kept."),
     ))
     private fun styleName() = mapOf("default" to "Default", "dark" to "Dark", "auto" to "Automatic", "tinted" to "Tinted", "clear" to "Clear")[p.iconStyle] ?: ""
     private fun gestureName(g: String) = mapOf("search" to "Search", "notifications" to "Notifications", "library" to "App Library", "none" to "Nothing")[g] ?: g

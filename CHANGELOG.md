@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9
+- New loading screen: when Frost starts, it shows its logo and a spinner over a blurred copy of your wallpaper until the wallpaper and every icon are ready, then the home screen zooms in, complete. No more icons popping in or things shifting into place. The logo is white on dark wallpapers and black on light ones.
+- New **Restart Frost** button at the bottom of Settings: closes Frost and opens it fresh to clear up anything that looks stuck. Your layout and settings are kept.
+- App Library's icons are prepared in the background right after startup, so its list never pops in.
+
 ## 2.8.4
 - Optional widget setup is now only checked on Android 12 and newer, where it exists (no change in behaviour on older phones).
 - Calculator results and the animation speed label follow your phone's number format explicitly.
