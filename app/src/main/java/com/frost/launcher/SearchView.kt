@@ -109,6 +109,8 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
         relayout()
     }
     private fun relayout() {
+        // set every time search appears (tapped or pulled down), so a change of material always shows
+        field.background = Glass.surface(this, home.prefs, 0x38FFFFFF, dp(10f), Glass.CAPSULE)
         val pad = dpi(16f)
         top.setPadding(pad, 0, pad, 0)
         if (home.prefs.searchPos == "bottom") {
@@ -141,7 +143,7 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
     fun pull(d: Float) = set((d / dp(150f)).coerceIn(0f, 1f))
     fun pullEnd(d: Float, v: Float) { if (p > .33f || v > dp(350f)) openFull(true) else close() }
     fun openFull(focus: Boolean) {
-        if (visibility != VISIBLE) { field.background = Glass.surface(this, home.prefs, 0x38FFFFFF, dp(10f), Glass.CAPSULE); input.setText(""); results(""); visibility = VISIBLE; relayout(); set(0f) }
+        if (visibility != VISIBLE) { input.setText(""); results(""); visibility = VISIBLE; relayout(); set(0f) }
         animTo(1f)
         if (focus) { input.requestFocus(); input.post { imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT) } }
     }
