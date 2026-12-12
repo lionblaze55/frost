@@ -13,6 +13,14 @@ class Prefs(ctx: Context) {
     fun unlisten(f: (String) -> Unit) { listeners -= f }
     fun changed(key: String) = listeners.toList().forEach { it(key) }
 
+    // Settings are read constantly while drawing (every icon, every paging frame), so each one is kept in memory
+    // after its first read. Any write to the file, from here or anywhere else, bumps [gen] and they're read again.
+    private val gen = java.util.concurrent.atomic.AtomicInteger()
+    /** changes whenever any setting may have changed; Icons uses it to know when its cache key is out of date */
+    val generation get() = gen.get()
+    private val spListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> gen.incrementAndGet() }   // held here: Android keeps only a weak reference
+    init { sp.registerOnSharedPreferenceChangeListener(spListener) }
+
     private fun b(d: Boolean) = Delegate({ k -> sp.getBoolean(k, d) }, { k, v -> sp.edit().putBoolean(k, v).apply() })
     private fun i(d: Int) = Delegate({ k -> sp.getInt(k, d) }, { k, v -> sp.edit().putInt(k, v).apply() })
     private fun f(d: Float) = Delegate({ k -> sp.getFloat(k, d) }, { k, v -> sp.edit().putFloat(k, v).apply() })
@@ -20,8 +28,18 @@ class Prefs(ctx: Context) {
     private fun s(d: String) = Delegate({ k -> sp.getString(k, d) ?: d }, { k, v -> sp.edit().putString(k, v).apply() })
 
     inner class Delegate<T>(val get: (String) -> T, val put: (String, T) -> Unit) : ReadWriteProperty<Any?, T> {
-        override fun getValue(thisRef: Any?, property: KProperty<*>): T = get(property.name)
-        override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) { put(property.name, value); changed(property.name) }
+        private var value: T? = null
+        @Volatile private var at = -1   // the generation [value] was read in; written after value, so other threads see both
+        @Suppress("UNCHECKED_CAST")
+        override fun getValue(thisRef: Any?, property: KProperty<*>): T {
+            val g = gen.get()
+            if (at != g) { value = get(property.name); at = g }
+            return value as T
+        }
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
+            put(property.name, value); this.value = value; at = gen.get()
+            changed(property.name)
+        }
     }
 
     // grid
@@ -58,7 +76,8 @@ class Prefs(ctx: Context) {
         val keep = setOf("iconOverrides", "labelOverrides", "backupTree", "backupEvery", "backupKeep", "lastBackup", "askedDefault")
         val e = sp.edit(); sp.all.keys.filter { it !in keep }.forEach { e.remove(it) }; e.commit(); dropCaches()
     }
-    fun dropCaches() { ov = null; lv = null }
+    /** forget everything held in memory; call after writing to [sp] directly (restore, reset, erase) */
+    fun dropCaches() { ov = null; lv = null; gen.incrementAndGet() }
     fun clearIconOverrides() { sp.edit().remove("iconOverrides").apply(); ov = null; changed("iconOverrides") }
     private var ov: Map<String, String>? = null
     fun overrides(): Map<String, String> = ov ?: run {

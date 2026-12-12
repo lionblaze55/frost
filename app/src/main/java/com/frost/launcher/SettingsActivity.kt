@@ -401,7 +401,7 @@ class SettingsActivity : Activity() {
     private fun eraseAll() {
         try { getSystemService(android.app.job.JobScheduler::class.java)?.cancelAll() } catch (_: Exception) {}
         try { contentResolver.persistedUriPermissions.forEach { contentResolver.releasePersistableUriPermission(it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } } catch (_: Exception) {}
-        p.sp.edit().clear().commit()
+        p.sp.edit().clear().commit(); p.dropCaches()
         filesDir.listFiles()?.forEach { it.deleteRecursively() }
         cacheDir.listFiles()?.forEach { it.deleteRecursively() }
         // restart cleanly: the system brings the Home app straight back

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.2
+Performance pass, no visible changes:
+- Settings are kept in memory instead of being looked up again for every icon on every frame while you swipe between pages or icons jiggle.
+- Drawing an icon no longer creates any temporary objects (the icon shape lookup used to build a new text key each time).
+- Looking up an icon builds its cache key from settings worked out once, not a dozen reads per icon (folders do this for nine mini icons each).
+- Search no longer recompiles its word-matching pattern for every app on every keystroke.
+- App Library sorts faster, and when it's off screen it re-sorts once when the phone is idle, instead of on every change to the home screen.
+- Suggestions only sort every app by name when there isn't enough recent use to fill the list.
+
 ## 2.9.1
 - Fixed: long-pressing an app in search and then closing the menu turned off search's blur, so the home screen showed through over the suggestions. The menu now leaves search's background alone.
 - Search results update straight away when you rename, hide or add an app from search's own long-press menu.

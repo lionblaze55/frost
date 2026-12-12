@@ -80,6 +80,8 @@ home.rebuild()            // or layoutPage(pi, animate = true) to spring icons i
 3. If the home screen should redraw, add the key to the right set in `LauncherActivity.applyPrefs`.
 4. Document it in `wiki/Settings-Reference.md`.
 
+**Settings are held in memory.** Each `Prefs` property reads SharedPreferences once, then keeps the value until anything writes to the file (a listener on the file bumps a generation counter). Writing through the properties keeps this right automatically. Code that writes to `prefs.sp` directly for bulk changes (restore, reset, erase) must call `prefs.dropCaches()` straight after, before reading any setting again.
+
 **Renaming a stored value** (like the 2.8 shape and animation renames) needs a step in `Prefs.migrate()`, which runs on start and after restoring a backup, so existing users and old backups keep working.
 
 ## Drawing and blur
@@ -120,7 +122,7 @@ Widget views belong to an activity, so they're recreated with the activity (`Wid
 
 ## Backups
 
-A backup is one JSON file: the saved layout plus every setting with its type, except phone-specific ones (`Backup.LOCAL`). Restore writes the settings back, runs `Prefs.migrate()`, then loads and syncs the layout. Widget ids only mean something on the phone that created them, so restored widgets survive only on that phone.
+A backup is one JSON file: the saved layout plus every setting with its type, except phone-specific ones (`Backup.LOCAL`). Restore writes the settings back, drops `Prefs`' in-memory values, runs `Prefs.migrate()`, then loads and syncs the layout. Widget ids only mean something on the phone that created them, so restored widgets survive only on that phone.
 
 ## Checking your work
 

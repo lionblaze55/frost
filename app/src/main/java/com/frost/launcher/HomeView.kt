@@ -214,7 +214,8 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         model.L.pages.forEachIndexed { pi, list -> layoutPage(pi, false, live) }
         layoutDock(false, live)
         views.keys.filter { it !in live && folder?.owns(it) != true && drag?.view?.let { d -> views[it] === d } != true }.forEach { k -> views.remove(k)?.let { v -> (v.parent as? ViewGroup)?.removeView(v) } }
-        libPage?.rebuild(); todayPage?.rebuild()
+        // App Library re-sorts every app, so off screen it waits until the UI is idle (a burst of rebuilds costs one)
+        libPage?.let { if (cur == libIdx) it.rebuild() else it.rebuildWhenIdle() }; todayPage?.rebuild()
         ind.rebuild(); dock.invalidate(); layoutEditBar()
         if (firstLayout) { cur = home0; firstLayout = false } else cur += home0 - lastHome0
         lastHome0 = home0
