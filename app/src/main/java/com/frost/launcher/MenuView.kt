@@ -72,7 +72,9 @@ class MenuView(private val home: HomeView, private val anchor: RectF, private va
         panel.pivotY = if (below) 0f else realTotal.toFloat()
         home.overlay.addView(this, LayoutParams(-1, -1))
         home.menu = this
-        home.overlayBackground(1f, "menu", durMs = 240)
+        // over search the background is already blurred and dimmed for search, so the menu leaves it alone
+        overSearch = home.search?.visibility == VISIBLE
+        if (!overSearch) home.overlayBackground(1f, "menu", durMs = 240)
         home.folder?.let { it.animate().alpha(.35f).setDuration(Motion.d(240)).start() }
         source?.alpha = 0f
         if (Motion.reduce || Motion.off) { panel.alpha = 0f; panel.animate().alpha(1f).setDuration(Motion.d(180)).start() }
@@ -105,12 +107,17 @@ class MenuView(private val home: HomeView, private val anchor: RectF, private va
     }
     fun release(x: Float, y: Float) { highlight(null); if (armed) rowAt(x, y)?.let { pick(it.second) } }
 
+    private var overSearch = false
     fun close(instant: Boolean = false) {
         if (closing) return
         closing = true
         if (home.menu === this) home.menu = null
-        home.folder?.let { it.animate().alpha(1f).setDuration(Motion.d(200)).start(); home.overlayBackground(1f, "folder", animate = false) }
-            ?: home.overlayBackground(0f, "menu", animate = !instant, durMs = 220)
+        // hand the background back to whatever is under the menu: a folder, search, or the plain home screen
+        when {
+            home.folder != null -> { home.folder?.animate()?.alpha(1f)?.setDuration(Motion.d(200))?.start(); home.overlayBackground(1f, "folder", animate = false) }
+            overSearch -> {}
+            else -> home.overlayBackground(0f, "menu", animate = !instant, durMs = 220)
+        }
         val done = { source?.alpha = 1f; home.overlay.removeView(this) }
         if (instant || Motion.off) { done(); return }
         panel.animate().alpha(0f).scaleX(if (Motion.reduce) 1f else .6f).scaleY(if (Motion.reduce) 1f else .6f).setDuration(Motion.d(180)).start()
