@@ -120,8 +120,10 @@ class IconView(private val home: HomeView) : FrameLayout(home.context) {
             val path = widgetPath()
             c.save(); c.translate(x0, 0f)
             getLocationInWindow(tmp)
-            if (home.prefs.blur && home.prefs.material != "flat") home.walls.drawFrost(c, path, tmp[0] + x0, tmp[1].toFloat(), if (home.pal.dark) 0x52202020 else 0x33FFFFFF)
+            val glass = Glass.on(home.prefs)
+            if (home.prefs.blur && home.prefs.material != "flat") home.walls.drawFrost(c, path, tmp[0] + x0, tmp[1].toFloat(), if (glass) Glass.TINT else if (home.pal.dark) 0x52202020 else 0x33FFFFFF)
             else { delP.color = if (home.pal.dark) 0xCC2C2C2E.toInt() else 0xCCF2F2F7.toInt(); c.drawPath(path, delP) }
+            if (glass) home.drawGlassEdge(c, path)
             if (host == null) { tp.textAlign = Paint.Align.CENTER; c.drawText("Widget unavailable", tileW / 2f, tileH / 2f, tp); tp.textAlign = Paint.Align.LEFT }
             c.restore()
             drawLabel(c, tileH.toFloat())
@@ -133,9 +135,11 @@ class IconView(private val home: HomeView) : FrameLayout(home.context) {
         if (it is FolderItem || bmp?.clear == true) {
             getLocationInWindow(tmp)
             val frosted = home.prefs.blur && home.prefs.bFolders && home.prefs.material != "flat"
-            val tint = if (it is FolderItem) home.pal.fold else if (home.pal.dark) 0x47202020 else 0x29FFFFFF
+            val glass = Glass.on(home.prefs)
+            val tint = if (glass) Glass.FILL else if (it is FolderItem) home.pal.fold else if (home.pal.dark) 0x47202020 else 0x29FFFFFF
             if (frosted) home.walls.drawFrost(c, shape, tmp[0] + x0, tmp[1].toFloat(), tint)
             else { delP.color = if (home.pal.dark) 0xB0505055.toInt() else 0xA8787880.toInt(); c.drawPath(shape, delP) }
+            if (glass) home.drawGlassEdge(c, shape)
             if (it is FolderItem && folderHover) { delP.color = 0x33FFFFFF; c.drawPath(shape, delP) }
         }
         when (it) {

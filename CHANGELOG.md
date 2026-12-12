@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.3
+- Glass now looks the same everywhere. Before, only the dock and the Search button had the clear look and bright edge. Now it also covers home screen widgets, Today View cards, folder icons and Clear-style icons, the open folder, long-press menus, search's field and result cards, and App Library's search bar. Search fields and buttons become rounded capsules in Glass.
+
 ## 2.9.2
 Performance pass, no visible changes:
 - Settings are kept in memory instead of being looked up again for every icon on every frame while you swipe between pages or icons jiggle.

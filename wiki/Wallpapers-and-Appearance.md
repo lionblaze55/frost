@@ -20,7 +20,7 @@ You can also:
 | Material | Look |
 |---|---|
 | Frosted (default) | Soft frosted blur |
-| Glass | Clearer, with a light edge around each surface |
+| Glass | Clearer, with a thin bright edge around every surface: the dock, the Search button, widgets, Today View cards, folders (closed and open), menus, search and App Library. Search fields and buttons become rounded capsules |
 | Flat | Solid, with no blur anywhere |
 
 With Frosted or Glass, you can also set:

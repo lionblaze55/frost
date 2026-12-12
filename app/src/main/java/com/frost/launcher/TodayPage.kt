@@ -36,10 +36,10 @@ class TodayPage(private val home: HomeView) : FrameLayout(home.context) {
     private val stack = LinearLayout(context)
     private val cards = HashMap<Int, Card>()   // by widget id
     private val gap = dpi(12f)
+    private val hideBtn = TextView(context)
 
     init {
         // search field at the top
-        search.background = roundRect(0x33FFFFFF, dp(10f))
         search.addView(ImageView(context).apply { setImageDrawable(Glyph("search", 0xCCFFFFFF.toInt(), 2.4f)) }, LayoutParams(dpi(16f), dpi(16f), Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dpi(10f) })
         search.addView(TextView(context).style(17f, 0xB3FFFFFF.toInt()).apply { text = "Search"; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(34f), 0, 0, 0) }, LayoutParams(-1, -1))
         search.setOnClickListener { home.openSearch(true) }
@@ -55,8 +55,8 @@ class TodayPage(private val home: HomeView) : FrameLayout(home.context) {
             text = "Add Widget"; gravity = Gravity.CENTER; setPadding(dpi(26f), 0, dpi(26f), 0); background = roundRect(home.pal.blue, dp(22f))
             setOnClickListener { haptic(1, home.prefs); WidgetPicker.open(home, today = true) }
         }, LinearLayout.LayoutParams(-2, dpi(44f)).apply { topMargin = dpi(24f) })
-        empty.addView(TextView(context).style(15f, 0xFFFFFFFF.toInt(), Fonts.medium).apply {
-            text = "Hide This Page"; gravity = Gravity.CENTER; setPadding(dpi(18f), 0, dpi(18f), 0); background = roundRect(0x42FFFFFF, dp(18f))
+        empty.addView(hideBtn.style(15f, 0xFFFFFFFF.toInt(), Fonts.medium).apply {
+            text = "Hide This Page"; gravity = Gravity.CENTER; setPadding(dpi(18f), 0, dpi(18f), 0)
             setOnClickListener { home.prefs.setRightMode("none"); Dialogs.toast(home, "Turn it back on in Settings → Home Screen & Dock") }
         }, LinearLayout.LayoutParams(-2, dpi(36f)).apply { topMargin = dpi(14f) })
         // the widgets
@@ -73,6 +73,8 @@ class TodayPage(private val home: HomeView) : FrameLayout(home.context) {
 
     fun rebuild() {
         val top = home.insetTop + dpi(10f)
+        search.background = Glass.surface(this, home.prefs, 0x33FFFFFF, dp(10f), Glass.CAPSULE)
+        hideBtn.background = Glass.surface(this, home.prefs, 0x42FFFFFF, dp(18f))
         search.visibility = if (searchOn) VISIBLE else GONE
         (search.layoutParams as LayoutParams).apply { topMargin = top; leftMargin = dpi(16f); rightMargin = dpi(16f) }
         val colTop = if (searchOn) top + dpi(38f + 10f) else home.insetTop + dpi(6f)
@@ -201,7 +203,7 @@ class TodayPage(private val home: HomeView) : FrameLayout(home.context) {
 
     /** one widget: rounded, on a frosted backing; tracks long-presses without getting in the widget's way */
     private inner class Card(var item: WidgetItem) : FrameLayout(context) {
-        private val path = Path(); private val rf = RectF(); private val loc = IntArray(2)
+        private val path = Path(); private val rim = Path(); private val rf = RectF(); private val loc = IntArray(2)
         private val slop = ViewConfiguration.get(context).scaledTouchSlop
         private var x0 = 0f; private var y0 = 0f; private var held = false
         private var shown: AppWidgetHostView? = null
@@ -222,13 +224,17 @@ class TodayPage(private val home: HomeView) : FrameLayout(home.context) {
         private fun sizeWidget() { shown?.let { if (width > 0) home.widgets.applySize(it, width, height) } }
         override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
             path.reset(); rf.set(0f, 0f, w.toFloat(), h.toFloat()); path.addRoundRect(rf, home.geo.widgetRadius, home.geo.widgetRadius, Path.Direction.CW)
+            // the Glass rim, inset by half its width because the card clips at its own edge
+            val i = dp(.6f); rim.reset(); rf.inset(i, i); rim.addRoundRect(rf, home.geo.widgetRadius - i, home.geo.widgetRadius - i, Path.Direction.CW)
             post { sizeWidget() }
         }
         override fun onDraw(c: Canvas) {
             // the same frosted backing as Home Screen widgets, for widgets with see-through backgrounds
             getLocationInWindow(loc)
-            if (home.prefs.blur && home.prefs.material != "flat") home.walls.drawFrost(c, path, loc[0].toFloat(), loc[1].toFloat(), if (home.pal.dark) 0x52202020 else 0x33FFFFFF)
+            val glass = Glass.on(home.prefs)
+            if (home.prefs.blur && home.prefs.material != "flat") home.walls.drawFrost(c, path, loc[0].toFloat(), loc[1].toFloat(), if (glass) Glass.TINT else if (home.pal.dark) 0x52202020 else 0x33FFFFFF)
             else c.drawColor(if (home.pal.dark) 0xCC2C2C2E.toInt() else 0xCCF2F2F7.toInt())
+            if (glass) home.drawGlassEdge(c, rim)
         }
         override fun dispatchTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
