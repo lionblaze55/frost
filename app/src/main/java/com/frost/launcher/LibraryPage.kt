@@ -94,6 +94,7 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
     }
     private fun layoutBar() {
         val top = home.insetTop + dpi(10f)
+        bar.background = Glass.surface(this, home.prefs, 0x33FFFFFF, dp(10f), Glass.CAPSULE)
         bar.layoutParams = LayoutParams(-1, dpi(38f)).apply { topMargin = top; leftMargin = dpi(16f); rightMargin = if (cancel.visibility == VISIBLE) dpi(86f) else dpi(16f) }
         cancel.layoutParams = LayoutParams(-2, dpi(38f), Gravity.END).apply { topMargin = top; rightMargin = dpi(16f) }
         list.layoutParams = LayoutParams(-1, -1).apply { topMargin = top + dpi(46f) }

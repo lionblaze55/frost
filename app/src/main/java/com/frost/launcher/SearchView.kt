@@ -141,7 +141,7 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
     fun pull(d: Float) = set((d / dp(150f)).coerceIn(0f, 1f))
     fun pullEnd(d: Float, v: Float) { if (p > .33f || v > dp(350f)) openFull(true) else close() }
     fun openFull(focus: Boolean) {
-        if (visibility != VISIBLE) { input.setText(""); results(""); visibility = VISIBLE; relayout(); set(0f) }
+        if (visibility != VISIBLE) { field.background = Glass.surface(this, home.prefs, 0x38FFFFFF, dp(10f), Glass.CAPSULE); input.setText(""); results(""); visibility = VISIBLE; relayout(); set(0f) }
         animTo(1f)
         if (focus) { input.requestFocus(); input.post { imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT) } }
     }
@@ -160,7 +160,7 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
 
     // ---------------------------------------------------------------- results
     private fun header(t: String) = body.addView(TextView(context).style(20f, 0xFFFFFFFF.toInt(), Fonts.bold, .01f).apply { text = t; setPadding(dpi(4f), dpi(18f), 0, dpi(10f)) })
-    private fun card() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; background = roundRect(if (pal.dark) 0x73282828 else 0x29FFFFFF, dp(14f)); clipToOutline = true }.also { body.addView(it) }
+    private fun card() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; background = Glass.surface(this@SearchView, home.prefs, if (pal.dark) 0x73282828 else 0x29FFFFFF, dp(14f), dp(22f)); clipToOutline = true }.also { body.addView(it) }
     private fun row(card: LinearLayout, title: String, sub: String, icon: View, go: () -> Unit, long: (() -> Unit)? = null) {
         val r = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(12f), dpi(8f), dpi(12f), dpi(8f)) }
         r.addView(icon, LinearLayout.LayoutParams(dpi(34f), dpi(34f)))

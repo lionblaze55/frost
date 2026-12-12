@@ -54,7 +54,7 @@ class DockView(private val home: HomeView) : FrameLayout(home.context) {
         val frosted = prefs.blur && prefs.bDock && prefs.material != "flat"
         if (frosted) {
             c.save(); c.translate(0f, 0f)
-            walls.drawFrost(c, path, tmp[0].toFloat(), tmp[1].toFloat(), if (prefs.material == "glass") 0x14FFFFFF else pal.dock)
+            walls.drawFrost(c, path, tmp[0].toFloat(), tmp[1].toFloat(), if (Glass.on(prefs)) Glass.TINT else pal.dock)
             c.restore()
             if (prefs.material == "glass") home.drawGlassEdge(c, path)
         } else c.drawPath(path, flatP)

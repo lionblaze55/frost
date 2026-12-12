@@ -146,7 +146,7 @@ class FolderView(
         if (on) {
             val e = EditText(context).apply {
                 setText(f.name); setSelectAllOnFocus(true); style(26f, 0xFFFFFFFF.toInt(), Fonts.regular, 0f)
-                background = roundRect(0x38FFFFFF, dp(12f)); setPadding(dpi(14f), 0, dpi(14f), 0); isSingleLine = true; gravity = android.view.Gravity.CENTER
+                background = Glass.surface(this@FolderView, home.prefs, 0x38FFFFFF, dp(12f), Glass.CAPSULE); setPadding(dpi(14f), 0, dpi(14f), 0); isSingleLine = true; gravity = android.view.Gravity.CENTER
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS; imeOptions = EditorInfo.IME_ACTION_DONE
                 setOnEditorActionListener { _, _, _ -> commitTitle(); clearFocus(); true }
             }
@@ -213,9 +213,13 @@ class FolderView(
         init { setWillNotDraw(false); clipChildren = true; clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, rad) } } }
         override fun onDraw(c: Canvas) {
             path.reset(); path.addRoundRect(rf.of(0f, 0f, width.toFloat(), height.toFloat()), rad, rad, Path.Direction.CW)
-            p.color = if (home.prefs.material == "flat") 0x8C6E6E74.toInt() else home.pal.panel
+            val glass = Glass.on(home.prefs)
+            p.color = if (home.prefs.material == "flat") 0x8C6E6E74.toInt() else if (glass) Glass.FILL else home.pal.panel
             c.drawPath(path, p)
-            if (home.prefs.material == "glass") home.drawGlassEdge(c, path)
+            if (glass) {   // inset by half the rim's width: the panel clips at its own outline
+                val i = dp(.6f); path.reset(); path.addRoundRect(rf.of(i, i, width - i, height - i), rad - i, rad - i, Path.Direction.CW)
+                home.drawGlassEdge(c, path)
+            }
         }
         override fun dispatchDraw(c: Canvas) {
             super.dispatchDraw(c)

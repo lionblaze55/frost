@@ -1177,6 +1177,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
 
     // ---------------------------------------------------------------- inner views
     private val edgeP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    fun drawGlassEdge(c: Canvas, path: Path) { edgeP.strokeWidth = dp(1.2f); edgeP.color = 0x8CFFFFFF.toInt(); c.drawPath(path, edgeP) }
+    /** the Glass rim along [path] (centred on it: pass a path inset by half the width where the view clips its edge) */
+    fun drawGlassEdge(c: Canvas, path: Path) { edgeP.strokeWidth = dp(1.2f); edgeP.color = Glass.EDGE; c.drawPath(path, edgeP) }
 
 }

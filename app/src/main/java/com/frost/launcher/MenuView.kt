@@ -37,7 +37,8 @@ class MenuView(private val home: HomeView, private val anchor: RectF, private va
         val total = rows.sumOf(heightOf)
         val below = anchor.bottom + dp(12f) + total < home.height - home.insetBottom - dp(10f) || anchor.top < home.height * .4f
         val list = if (below) rows else rows.reversed()
-        panel.background = roundRect(if (home.prefs.blur && home.prefs.bMenus) pal.menu else pal.menuSolid, dp(if (home.prefs.material == "glass") 22f else 13f))
+        val mc = if (home.prefs.blur && home.prefs.bMenus) pal.menu else pal.menuSolid
+        panel.background = Glass.surface(this, home.prefs, mc, dp(13f), dp(22f), glassFill = mc)   // menus stay solid enough to read
         panel.clipToOutline = true
         panel.elevation = dp(12f)
         var prevGap = true
