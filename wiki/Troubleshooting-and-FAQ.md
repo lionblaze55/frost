@@ -4,6 +4,10 @@
 
 Go to **Settings** and tap **Restart Frost** at the bottom of the main page. Frost closes and opens fresh behind its loading screen, and your layout and settings are kept. If the problem comes back after restarting, please [report it](#somethings-broken).
 
+## An app's icon looks out of date
+
+Frost keeps finished icons on disk so it starts quickly, and redraws one whenever the app, an icon pack or an icon setting changes. If one still looks wrong, open your phone's **Settings → Apps → Frost → Storage** and tap **Clear cache** (not Clear storage, which erases your layout). Frost rebuilds every icon the next time it starts; your layout and settings are kept.
+
 ## The Home button takes me to my old launcher
 
 Frost isn't your default home app yet. Open Frost Settings and tap **Set Frost as default Home app** at the top, or set it in Android's settings under **Apps → Default apps → Home app**.

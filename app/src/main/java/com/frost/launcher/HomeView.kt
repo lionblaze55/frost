@@ -172,7 +172,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         else l.animate().alpha(0f).setDuration(Motion.d(220)).withEndAction { removeView(l) }.start()
         if (introAfterLoad) { introAfterLoad = false; returnAnimation() }
         // App Library's icons aren't needed yet: draw them now in the background, so its list never pops in either
-        postDelayed({ libPage?.prefetchIcons() }, 400)
+        postDelayed({ libPage?.prefetchIcons(); icons.trimDisk() }, 400)
     }
 
     /**
@@ -293,6 +293,8 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     /** folder icons sample the wallpaper behind them, so they redraw while pages move */
     private var dockMoved = true
     fun invalidateFrost() {
+        // folders, Clear tiles and Today View cards only need redrawing while they show the blurred wallpaper
+        if (!prefs.blur || prefs.material == "flat") return
         val c = pos.roundToInt()
         for (d in -1..1) pageViews.getOrNull(homeOf(c + d))?.let { pv -> for (k in 0 until pv.childCount) (pv.getChildAt(k) as? IconView)?.let { if (it.item is FolderItem || it.isClear()) it.invalidate() } }
         // dock folders only move (and so only need a new frost sample) when the dock slides at the edges

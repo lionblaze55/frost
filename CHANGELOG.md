@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.10
+A speed pass, mostly for starting up:
+- **Faster cold start.** Finished icons are now kept on disk, so after a reboot, an update or Restart Frost the loading screen waits for small images to load instead of every icon being rebuilt. App names are kept too, instead of being read from every installed app each time Frost starts.
+- **Photo wallpapers load faster** and use much less memory at startup: Frost keeps a screen-sized copy instead of decoding the full photo every time.
+- **Folders, App Library and search draw their icons faster:** small icons are scaled down from the big ones Frost already made, instead of each being built from scratch.
+- **Less work when notifications change.** Music, navigation and other ongoing notifications (some update several times a second) no longer make Frost recount every notification, and icons are only redrawn when a badge number actually changes.
+- **Installing or updating an app is quicker to show up,** since only that app's name is read again.
+- **Swiping between pages does less work with blur off.**
+- Fixed: app names now switch language when you change your phone's language.
+
 ## 2.9.5
 - The rounder shapes from Glass now apply in every material: search fields are capsules (search, App Library, Today View, the widget picker and a folder's name while renaming), and search results and long-press menus have the softer corners. Glass still adds its clear fill and bright edge.
 

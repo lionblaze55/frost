@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -29,7 +30,8 @@ class FrostApp : Application() {
         repo = AppRepo(this); repo.nameOf = { prefs.labelOverride(it) }; repo.load()
         model = Model(this, prefs, repo); model.load()
         icons = Icons(this, prefs); walls = Wallpapers(this, prefs); widgets = Widgets(this)
-        try { Backup.schedule(this) } catch (_: Exception) {}
+        // not needed before the first frame: schedule backups once the main thread is idle
+        Looper.myQueue().addIdleHandler { try { Backup.schedule(this) } catch (_: Exception) {}; false }
     }
 }
 
@@ -44,11 +46,14 @@ class BadgeService : NotificationListenerService() {
     }
     override fun onListenerConnected() { connected = true; inst = this; recount() }
     override fun onListenerDisconnected() { connected = false; inst = null; counts = emptyMap(); notifyAll0() }
-    override fun onNotificationPosted(sbn: StatusBarNotification?) = recount()
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) = recount()
+    // Ongoing notifications (music, navigation, downloads) are never counted, and some update several times a second,
+    // so they're ignored outright instead of re-reading every notification each time.
+    override fun onNotificationPosted(sbn: StatusBarNotification?) { if (sbn?.isOngoing != true) recount() }
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) { if (sbn?.isOngoing != true) recount() }
     private fun recount() {
         val m = HashMap<String, Int>()
         try { activeNotifications?.forEach { s -> if (!s.isOngoing && (s.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0) m[s.packageName] = (m[s.packageName] ?: 0) + 1 } } catch (_: Exception) {}
+        if (m == counts) return   // nothing a badge shows has changed: don't redraw every icon
         counts = m; notifyAll0()
     }
     private fun notifyAll0() { android.os.Handler(android.os.Looper.getMainLooper()).post { listeners.toList().forEach { it() } } }
@@ -72,7 +77,7 @@ class LauncherActivity : Activity() {
     private var pausedAt = 0L
     private val badgeListener = { if (::home.isInitialized) home.updateBadges() }
     private val prefListener: (String) -> Unit = { k -> onPref(k) }
-    private val repoListener: () -> Unit = { IconPacks.forget(); fa.model.sync(); home.rebuild(); home.libPage?.dirty = true }
+    private val repoListener: () -> Unit = { IconPacks.forget(); fa.icons.packsChanged(); fa.model.sync(); home.rebuild(); home.libPage?.dirty = true }
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
@@ -254,6 +259,7 @@ class LauncherActivity : Activity() {
         // size and orientation changes arrive through onSizeChanged; only appearance changes matter here
         val look = android.content.pm.ActivityInfo.CONFIG_UI_MODE or android.content.pm.ActivityInfo.CONFIG_DENSITY or
             android.content.pm.ActivityInfo.CONFIG_FONT_SCALE or android.content.pm.ActivityInfo.CONFIG_LOCALE
+        if (diff and android.content.pm.ActivityInfo.CONFIG_LOCALE != 0) { fa.repo.load(); repoListener() }   // app names in the new language
         if (diff and look != 0) { fa.icons.invalidate(); home.rebuild() }
     }
 
