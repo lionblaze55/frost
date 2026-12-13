@@ -97,7 +97,7 @@ class WidgetPicker private constructor(private val home: HomeView, private val t
         // search
         val search = EditText(context).apply {
             style(17f, pal.label); hint = "Search widgets"; setHintTextColor(pal.label2); isSingleLine = true; setText(query)
-            background = roundRect(if (pal.dark) 0xFF2C2C2E.toInt() else 0xFFE3E3E8.toInt(), dp(10f)); setPadding(dpi(36f), 0, dpi(12f), 0)
+            background = roundRect(if (pal.dark) 0xFF2C2C2E.toInt() else 0xFFE3E3E8.toInt(), Glass.CAPSULE); setPadding(dpi(36f), 0, dpi(12f), 0)
             setCompoundDrawablesRelative(null, null, null, null)
         }
         val sf = FrameLayout(context)

@@ -52,7 +52,8 @@ fun roundRect(color: Int, radius: Float): GradientDrawable = GradientDrawable().
 
 /**
  * The Glass material, shared by every surface so they all match the dock: a faint clear fill over the blur (where
- * Frost uses a milky tint) and a thin bright rim. Fields, bars and buttons also turn into capsules.
+ * Frost uses a milky tint) and a thin bright rim. Shapes are the same in every material: fields and bars are
+ * capsules, cards and menus have generous corners.
  */
 object Glass {
     /** fill drawn over the frosted wallpaper: the dock, widgets, Today View cards */
@@ -62,10 +63,10 @@ object Glass {
     const val EDGE = 0x8CFFFFFF.toInt()
     const val CAPSULE = 999f   // corner radius that rounds any field into a capsule (radii clamp to half the height)
     fun on(p: Prefs) = p.material == "glass"
-    /** a field, bar, card or button: [color] at [radius] normally; in Glass, a clear rimmed shape at [glassRadius] */
-    fun surface(v: View, p: Prefs, color: Int, radius: Float, glassRadius: Float = radius, glassFill: Int = FILL): GradientDrawable =
+    /** a field, bar, card or button with corner [radius] in every material: filled with [color], or in Glass a clear [glassFill] with the rim */
+    fun surface(v: View, p: Prefs, color: Int, radius: Float, glassFill: Int = FILL): GradientDrawable =
         if (!on(p)) roundRect(color, radius)
-        else roundRect(glassFill, glassRadius).apply { setStroke(v.dpi(1.2f).coerceAtLeast(1), EDGE) }
+        else roundRect(glassFill, radius).apply { setStroke(v.dpi(1.2f).coerceAtLeast(1), EDGE) }
 }
 
 fun TextView.style(sizeSp: Float, color: Int, tf: Typeface = Fonts.regular, letter: Float = -0.022f): TextView {

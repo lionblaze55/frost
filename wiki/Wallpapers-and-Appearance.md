@@ -20,8 +20,10 @@ You can also:
 | Material | Look |
 |---|---|
 | Frosted (default) | Soft frosted blur |
-| Glass | Clearer, with a thin bright edge around every surface: the dock, the Search button, widgets, Today View cards, folders (closed and open), menus, search and App Library. Search fields and buttons become rounded capsules |
+| Glass | Clearer, with a thin bright edge around every surface: the dock, the Search button, widgets, Today View cards, folders (closed and open), menus, search and App Library. |
 | Flat | Solid, with no blur anywhere |
+
+Shapes are the same in every material: search fields are rounded capsules, and search results and long-press menus have soft, generous corners.
 
 With Frosted or Glass, you can also set:
 

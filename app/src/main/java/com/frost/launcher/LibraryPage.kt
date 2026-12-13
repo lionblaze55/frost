@@ -51,7 +51,7 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
 
     init {
         // search field: the whole bar is the tap target
-        bar.background = roundRect(0x33FFFFFF, dp(10f))
+        bar.background = roundRect(0x33FFFFFF, Glass.CAPSULE)
         bar.addView(ImageView(context).apply { setImageDrawable(Glyph("search", 0xCCFFFFFF.toInt(), 2.4f)) }, LayoutParams(dpi(16f), dpi(16f), Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = dpi(10f) })
         edit.apply {
             style(17f, 0xFFFFFFFF.toInt()); hint = "App Library"; isFocusableInTouchMode = false; setOnClickListener { focusSearch() }; setHintTextColor(0xB3FFFFFF.toInt()); background = null; isSingleLine = true
@@ -94,7 +94,7 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
     }
     private fun layoutBar() {
         val top = home.insetTop + dpi(10f)
-        bar.background = Glass.surface(this, home.prefs, 0x33FFFFFF, dp(10f), Glass.CAPSULE)
+        bar.background = Glass.surface(this, home.prefs, 0x33FFFFFF, Glass.CAPSULE)
         bar.layoutParams = LayoutParams(-1, dpi(38f)).apply { topMargin = top; leftMargin = dpi(16f); rightMargin = if (cancel.visibility == VISIBLE) dpi(86f) else dpi(16f) }
         cancel.layoutParams = LayoutParams(-2, dpi(38f), Gravity.END).apply { topMargin = top; rightMargin = dpi(16f) }
         list.layoutParams = LayoutParams(-1, -1).apply { topMargin = top + dpi(46f) }
