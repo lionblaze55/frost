@@ -59,7 +59,8 @@ object Shapes {
 }
 
 /** A finished icon: [clear] when drawn in the Clear style (needs the frosted backing), [shaped] when cut to the shape. */
-class IconBmp(val bmp: Bitmap, val clear: Boolean, val shaped: Boolean)
+/** [placeholder]: a grey stand-in because Android didn't hand over the real icon; never kept on disk */
+class IconBmp(val bmp: Bitmap, val clear: Boolean, val shaped: Boolean, val placeholder: Boolean = false)
 
 /** Builds icon bitmaps in the chosen style, off the main thread, and caches them. */
 class Icons(private val ctx: Context, private val prefs: Prefs) {
@@ -81,6 +82,8 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
     }
     private fun key(app: App, size: Int) = "${app.key}|${app.version}|$size|${prefs.iconOverride(app.key)}|${styleKey()}"
     fun invalidate() { generation++; cache.evictAll() }
+    /** an app was installed, updated or removed: an icon pack may have changed, so re-check pack versions */
+    fun packsChanged() = synchronized(packVer) { packVer.clear() }
 
     /** the icon an icon pack gives this app: a per-app pick first, then the chosen pack's own mapping */
     private fun packIcon(app: App, s: Int): Drawable? {
@@ -106,8 +109,10 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
         val waiting = pending[k]
         if (waiting != null) { waiting += ready; return null }
         pending[k] = mutableListOf(ready)
+        synchronized(sizes) { sizes += size }
+        val gen = generation
         exec.execute {
-            val r = try { render(app, size) } catch (e: Throwable) { null }
+            val r = try { obtain(app, size, gen) } catch (e: Throwable) { null }
             main.post {
                 val list = pending.remove(k) ?: return@post
                 if (r != null) { cache.put(k, r); list.forEach { it(r) } }
@@ -115,6 +120,82 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
             }
         }
         return null
+    }
+
+    // ---------------------------------------------------------------- getting an icon cheaply
+    // Making an icon from scratch (asking Android for the app's drawable, then masking, styling and shaping it) takes
+    // tens of milliseconds. So, in order of preference:
+    //   1. the same icon in a larger size is already in memory: scale it down (folder minis, App Library, search);
+    //   2. it was made before, in this or an earlier run: load it from the disk cache;
+    //   3. make it, and save it to the disk cache for next time.
+    // This is what makes a cold start (after a reboot, an update or Restart Frost) fast: the loading screen waits
+    // for decoding small PNGs instead of rebuilding every icon.
+    private val sizes = sortedSetOf<Int>()   // every size asked for in this run (only a handful)
+    private fun obtain(app: App, size: Int, gen: Int): IconBmp {
+        val larger = synchronized(sizes) { sizes.tailSet(size + 1).toList() }
+        for (t in larger) cache.get(keyAt(app, t, gen))?.let { return IconBmp(scaleDown(it.bmp, size), it.clear, it.shaped) }
+        val dk = diskKey(app, size)
+        fromDisk(dk)?.let { return it }
+        return render(app, size).also { if (!it.placeholder) toDisk(dk, it) }
+    }
+    /** the memory-cache key for another size, as it was when this request was made (so stale sizes never match) */
+    private fun keyAt(app: App, size: Int, gen: Int): String =
+        if (gen != generation) "" else "${app.key}|${app.version}|$size|${prefs.iconOverride(app.key)}|${styleKey}"
+    /** halves with filtering until close, then a last filtered step: smooth even at a quarter of the size */
+    private fun scaleDown(src: Bitmap, s: Int): Bitmap {
+        var b = src
+        while (b.width / 2 >= s) { val h = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true); if (b !== src) b.recycle(); b = h }
+        if (b.width == s) return if (b === src) src.copy(Bitmap.Config.ARGB_8888, false) else b
+        val out = Bitmap.createScaledBitmap(b, s, s, true); if (b !== src) b.recycle(); return out
+    }
+
+    // The disk cache lives in the app's cache folder, so Android may clear it when space is short; that only costs a
+    // slower start. Entries are named by a hash of everything that changes the picture (app version, size, style
+    // settings, icon pack and its version); the picture's two flags are part of the file name.
+    private val diskDir = java.io.File(ctx.cacheDir, "icons")
+    private var diskIndex: HashMap<String, String>? = null   // hash -> file name
+    private val packVer = HashMap<String, Long>()
+    private fun packVersion(pkg: String): Long = synchronized(packVer) {
+        packVer.getOrPut(pkg) { try { ctx.packageManager.getPackageInfo(pkg, 0).lastUpdateTime } catch (_: Exception) { 0L } }
+    }
+    private fun diskKey(app: App, size: Int): String {
+        val o = prefs.iconOverride(app.key)
+        val packs = listOfNotNull(prefs.iconPack.takeIf { it.isNotEmpty() }, o?.substringBefore('|', "")?.takeIf { it.isNotEmpty() })
+        val ver = packs.joinToString(",") { it + "@" + packVersion(it) }
+        val raw = "${app.key}|${app.version}|$size|$o|${style()}|${prefs.shape}|${prefs.wrapLegacy}|${prefs.tintHue}|${prefs.tintSat}|${prefs.tintLight}|${prefs.packShape}|${prefs.packUnthemed}|$ver|${ctx.resources.displayMetrics.densityDpi}|${ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK}"   // some apps ship night-mode icons
+        val d = java.security.MessageDigest.getInstance("SHA-1").digest(raw.toByteArray())
+        return d.joinToString("") { "%02x".format(it) }
+    }
+    private fun index(): HashMap<String, String> = synchronized(diskDir) {
+        diskIndex ?: HashMap<String, String>().also { m ->
+            diskDir.mkdirs()
+            diskDir.list()?.forEach { n -> if (n.endsWith(".png")) m[n.substringBefore('.')] = n }
+            diskIndex = m
+        }
+    }
+    private fun fromDisk(h: String): IconBmp? {
+        val name = synchronized(diskDir) { index()[h] } ?: return null
+        val f = java.io.File(diskDir, name)
+        val b = android.graphics.BitmapFactory.decodeFile(f.path) ?: run { f.delete(); synchronized(diskDir) { index().remove(h) }; return null }
+        if (System.currentTimeMillis() - f.lastModified() > 86_400_000L) f.setLastModified(System.currentTimeMillis())   // recently used, for trimming
+        val flags = name.substringAfter('.').substringBefore('.')
+        return IconBmp(b, flags.getOrNull(0) == '1', flags.getOrNull(1) == '1')
+    }
+    private fun toDisk(h: String, r: IconBmp) {
+        try {
+            val name = "$h.${if (r.clear) 1 else 0}${if (r.shaped) 1 else 0}.png"
+            val t = java.io.File(diskDir, "$name.tmp")
+            t.outputStream().use { r.bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            if (t.renameTo(java.io.File(diskDir, name))) synchronized(diskDir) { index()[h] = name }
+        } catch (_: Exception) {}
+    }
+    /** keeps the disk cache under 12 MB, dropping the least recently used icons; run once per start, in the background */
+    fun trimDisk() = exec.execute {
+        try {
+            val files = diskDir.listFiles()?.sortedByDescending { it.lastModified() } ?: return@execute
+            var total = 0L
+            for (f in files) { total += f.length(); if (total > 12L * 1024 * 1024 || f.name.endsWith(".tmp")) { f.delete(); synchronized(diskDir) { diskIndex?.remove(f.name.substringBefore('.')) } } }
+        } catch (_: Exception) {}
     }
 
     private fun icon(app: App): Drawable? = try {
@@ -182,7 +263,7 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
         if (app.self) return IconBmp(shaped(s) { c -> selfIcon(c, s) }, false, true)
         val packD = try { packIcon(app, s) } catch (e: Exception) { null }
         val fromPack = packD != null && packD !is AdaptiveIconDrawable
-        val d = packD ?: icon(app) ?: return IconBmp(shaped(s) { it.drawColor(Color.GRAY) }, false, true)
+        val d = packD ?: icon(app) ?: return IconBmp(shaped(s) { it.drawColor(Color.GRAY) }, false, true, placeholder = true)
         val ad = d as? AdaptiveIconDrawable
         val ext = s / 4
         val full: Bitmap = if (ad != null) {

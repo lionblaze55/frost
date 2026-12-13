@@ -54,7 +54,7 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
         val type = prefs.wallType; val id = prefs.wallId; val amt = prefs.blurAmt; val glass = prefs.material == "glass"
         exec.execute {
             val base: Bitmap? = when (type) {
-                "photo" -> decodeCover(photoFile, w, h) ?: generate(id, w, h)
+                "photo" -> photoAtScreenSize(w, h) ?: generate(id, w, h)
                 "system" -> systemWallpaper(w, h)
                 else -> generate(id, w, h)
             }
@@ -97,6 +97,21 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
             val dw = (iw * k).toInt(); val dh = (ih * k).toInt(); it.setBounds((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2); it.draw(c); b }
     } catch (e: Exception) { null }   // Android 13+ only lets privileged apps read it; the window then shows it directly
 
+    // A photo can be 12 megapixels or more; decoding and cropping it on every start took a few hundred milliseconds and
+    // briefly ~50 MB. The cropped, screen-sized result is kept as a JPEG named after the photo and the screen size, so
+    // later starts decode a screen-sized image instead. A new photo or screen size makes a new one and drops the old.
+    private fun photoAtScreenSize(w: Int, h: Int): Bitmap? {
+        if (!photoFile.exists()) return null
+        val name = "wall-$w-$h-${photoFile.lastModified()}-${photoFile.length()}.jpg"
+        val cached = File(ctx.cacheDir, name)
+        if (cached.exists()) BitmapFactory.decodeFile(cached.path)?.let { if (it.width == w && it.height == h) return it }
+        val b = decodeCover(photoFile, w, h) ?: return null
+        try {
+            ctx.cacheDir.listFiles { f -> f.name.startsWith("wall-") }?.forEach { it.delete() }
+            val t = File(cached.path + ".tmp"); t.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) }; t.renameTo(cached)
+        } catch (_: Exception) {}
+        return b
+    }
     private fun decodeCover(f: File, w: Int, h: Int): Bitmap? {
         if (!f.exists()) return null
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)

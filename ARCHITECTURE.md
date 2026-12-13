@@ -107,6 +107,18 @@ Two traps that have caused real bugs:
 - Everything respects `Motion`: `Motion.off` (instant), `Motion.reduce` (fades), and `Motion.d(ms)` for durations scaled by the speed setting.
 - The edit-mode jiggle runs off the frame clock, not wall time, and allocates nothing per frame.
 
+## Caches that survive a restart
+
+Three things are expensive to work out and rarely change, so Frost keeps them between runs. Each one is keyed by everything that changes the result, so a stale entry can't be served. **If you add anything that changes how one of these looks, add it to that key.**
+
+| What | Where | Key | Saves |
+|---|---|---|---|
+| App names | `filesDir/labels.tsv` (`AppRepo`) | app version; the file's header holds the language and system build | opening every app's resources at each start and each install |
+| Finished icons | `cacheDir/icons/*.png` (`Icons.diskKey`) | SHA-1 of app version, size, every icon setting, icon packs and their versions, density, night mode | rebuilding every icon on a cold start; trimmed to 12 MB, least recently used first |
+| Photo wallpaper at screen size | `cacheDir/wall-W-H-….jpg` (`Wallpapers.photoAtScreenSize`) | screen size, the photo's time and size | decoding a full-size photo at each start |
+
+In memory, `Icons` also makes smaller sizes of an icon by scaling down a larger one it already has (folder minis, App Library, search), instead of building each size from scratch. Grey placeholder icons (Android didn't hand over the real one) are never saved.
+
 ## Widgets
 
 `LauncherActivity.addWidget` allocates an id, asks Android for bind permission if needed, then opens the widget's own setup screen if it has one. Two Android quirks are handled there:
