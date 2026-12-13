@@ -44,7 +44,7 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
 
     init {
         visibility = GONE
-        field.background = roundRect(0x38FFFFFF, dp(10f))
+        field.background = roundRect(0x38FFFFFF, Glass.CAPSULE)
         field.setPadding(dpi(8f), 0, dpi(8f), 0)
         field.addView(ImageView(context).apply { setImageDrawable(Glyph("search", 0xBFFFFFFF.toInt(), 2.4f)) }, LinearLayout.LayoutParams(dpi(16f), dpi(16f)))
         input.apply {
@@ -110,7 +110,7 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
     }
     private fun relayout() {
         // set every time search appears (tapped or pulled down), so a change of material always shows
-        field.background = Glass.surface(this, home.prefs, 0x38FFFFFF, dp(10f), Glass.CAPSULE)
+        field.background = Glass.surface(this, home.prefs, 0x38FFFFFF, Glass.CAPSULE)
         val pad = dpi(16f)
         top.setPadding(pad, 0, pad, 0)
         if (home.prefs.searchPos == "bottom") {
@@ -162,7 +162,7 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
 
     // ---------------------------------------------------------------- results
     private fun header(t: String) = body.addView(TextView(context).style(20f, 0xFFFFFFFF.toInt(), Fonts.bold, .01f).apply { text = t; setPadding(dpi(4f), dpi(18f), 0, dpi(10f)) })
-    private fun card() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; background = Glass.surface(this@SearchView, home.prefs, if (pal.dark) 0x73282828 else 0x29FFFFFF, dp(14f), dp(22f)); clipToOutline = true }.also { body.addView(it) }
+    private fun card() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; background = Glass.surface(this@SearchView, home.prefs, if (pal.dark) 0x73282828 else 0x29FFFFFF, dp(22f)); clipToOutline = true }.also { body.addView(it) }
     private fun row(card: LinearLayout, title: String, sub: String, icon: View, go: () -> Unit, long: (() -> Unit)? = null) {
         val r = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(12f), dpi(8f), dpi(12f), dpi(8f)) }
         r.addView(icon, LinearLayout.LayoutParams(dpi(34f), dpi(34f)))

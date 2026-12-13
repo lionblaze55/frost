@@ -146,7 +146,7 @@ class FolderView(
         if (on) {
             val e = EditText(context).apply {
                 setText(f.name); setSelectAllOnFocus(true); style(26f, 0xFFFFFFFF.toInt(), Fonts.regular, 0f)
-                background = Glass.surface(this@FolderView, home.prefs, 0x38FFFFFF, dp(12f), Glass.CAPSULE); setPadding(dpi(14f), 0, dpi(14f), 0); isSingleLine = true; gravity = android.view.Gravity.CENTER
+                background = Glass.surface(this@FolderView, home.prefs, 0x38FFFFFF, Glass.CAPSULE); setPadding(dpi(14f), 0, dpi(14f), 0); isSingleLine = true; gravity = android.view.Gravity.CENTER
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS; imeOptions = EditorInfo.IME_ACTION_DONE
                 setOnEditorActionListener { _, _, _ -> commitTitle(); clearFocus(); true }
             }

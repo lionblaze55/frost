@@ -73,7 +73,7 @@ class TodayPage(private val home: HomeView) : FrameLayout(home.context) {
 
     fun rebuild() {
         val top = home.insetTop + dpi(10f)
-        search.background = Glass.surface(this, home.prefs, 0x33FFFFFF, dp(10f), Glass.CAPSULE)
+        search.background = Glass.surface(this, home.prefs, 0x33FFFFFF, Glass.CAPSULE)
         hideBtn.background = Glass.surface(this, home.prefs, 0x42FFFFFF, dp(18f))
         search.visibility = if (searchOn) VISIBLE else GONE
         (search.layoutParams as LayoutParams).apply { topMargin = top; leftMargin = dpi(16f); rightMargin = dpi(16f) }

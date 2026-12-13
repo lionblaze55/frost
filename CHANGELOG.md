@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.5
+- The rounder shapes from Glass now apply in every material: search fields are capsules (search, App Library, Today View, the widget picker and a folder's name while renaming), and search results and long-press menus have the softer corners. Glass still adds its clear fill and bright edge.
+
 ## 2.9.4
 - Fixed: pulling down on the home screen to search still showed the old search field in Glass. It now matches, the same as when you tap the Search button.
 - New releases are now built, signed and published on GitHub automatically.
