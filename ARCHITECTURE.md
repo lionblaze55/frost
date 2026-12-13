@@ -78,9 +78,10 @@ home.rebuild()            // or layoutPage(pi, animate = true) to spring icons i
 1. Add the property to `Prefs` with its default.
 2. Add a row in `SettingsActivity` on the right page.
 3. If the home screen should redraw, add the key to the right set in `LauncherActivity.applyPrefs`.
-4. Document it in `wiki/Settings-Reference.md`.
+4. If it changes how icons look, also add it to `Icons.looksKey()`. That list is the icon caches' key (memory and disk); a setting missing from it would keep showing icons made with the old value.
+5. Document it in `wiki/Settings-Reference.md`.
 
-**Settings are held in memory.** Each `Prefs` property reads SharedPreferences once, then keeps the value until anything writes to the file (a listener on the file bumps a generation counter). Writing through the properties keeps this right automatically. Code that writes to `prefs.sp` directly for bulk changes (restore, reset, erase) must call `prefs.dropCaches()` straight after, before reading any setting again.
+**Settings are held in memory.** Each `Prefs` property reads SharedPreferences once, then keeps the value until anything writes to the file (a listener on the file bumps a counter, `Prefs.generation`). Writing through the properties keeps this right automatically. Code that writes to `prefs.sp` directly for bulk changes (restore, reset, erase) must call `prefs.dropCaches()` straight after, before reading any setting again.
 
 **Renaming a stored value** (like the 2.8 shape and animation renames) needs a step in `Prefs.migrate()`, which runs on start and after restoring a backup, so existing users and old backups keep working.
 
@@ -114,7 +115,7 @@ Three things are expensive to work out and rarely change, so Frost keeps them be
 | What | Where | Key | Saves |
 |---|---|---|---|
 | App names | `filesDir/labels.tsv` (`AppRepo`) | app version; the file's header holds the language and system build | opening every app's resources at each start and each install |
-| Finished icons | `cacheDir/icons/*.png` (`Icons.diskKey`) | SHA-1 of app version, size, every icon setting, icon packs and their versions, density, night mode | rebuilding every icon on a cold start; trimmed to 12 MB, least recently used first |
+| Finished icons | `cacheDir/icons/*.png` (`Icons`) | the same key as the in-memory cache, hashed: the app and its version, the size, and `Icons.looksKey()` (every icon setting, icon packs and their versions, density, night mode) | rebuilding every icon on a cold start; trimmed to 12 MB, least recently used first |
 | Photo wallpaper at screen size | `cacheDir/wall-W-H-….jpg` (`Wallpapers.photoAtScreenSize`) | screen size, the photo's time and size | decoding a full-size photo at each start |
 
 In memory, `Icons` also makes smaller sizes of an icon by scaling down a larger one it already has (folder minis, App Library, search), instead of building each size from scratch. Grey placeholder icons (Android didn't hand over the real one) are never saved.

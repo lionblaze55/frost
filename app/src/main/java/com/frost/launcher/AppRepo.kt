@@ -79,28 +79,32 @@ class AppRepo(private val ctx: Context) {
     // to happen for every app on every start and every install. Names are kept in labels.tsv, keyed by the app's
     // version, the phone's language and its system build (a system update can rename built-in apps), so only new or
     // updated apps are read again.
+    // labels.tsv: a first line saying which language and system build the names are for, then one line per app:
+    // key <tab> version <tab> name
+    private class SavedName(val version: String, val name: String)
     private val labelFile = java.io.File(ctx.filesDir, "labels.tsv")
-    private var labelLocale = ""
-    private var labels: HashMap<String, Pair<String, String>>? = null   // key -> (version, name)
-    private fun locale() = ctx.resources.configuration.locales[0].toLanguageTag() + " " + android.os.Build.FINGERPRINT
+    private var labelsFor = ""
+    private var labels: HashMap<String, SavedName>? = null   // app key -> its saved name
+    /** names are only valid for one language and one system build */
+    private fun namesFor() = ctx.resources.configuration.locales[0].toLanguageTag() + " " + android.os.Build.FINGERPRINT
     private val io = java.util.concurrent.Executors.newSingleThreadExecutor()   // saves in order, one at a time
-    private fun cachedLabels(): HashMap<String, Pair<String, String>> {
-        labels?.let { if (labelLocale == locale()) return it }
-        val m = HashMap<String, Pair<String, String>>(); labelLocale = locale()
+    private fun cachedLabels(): HashMap<String, SavedName> {
+        labels?.let { if (labelsFor == namesFor()) return it }
+        val m = HashMap<String, SavedName>(); labelsFor = namesFor()
         try {
             labelFile.bufferedReader().useLines { lines ->
                 val it = lines.iterator()
-                if (it.hasNext() && it.next() == labelLocale) for (l in it) {
-                    val a = l.split('\t'); if (a.size == 3) m[a[0]] = a[1] to a[2]
+                if (it.hasNext() && it.next() == labelsFor) for (l in it) {
+                    val a = l.split('\t'); if (a.size == 3) m[a[0]] = SavedName(a[1], a[2])
                 }
             }
         } catch (_: Exception) {}
         labels = m; return m
     }
-    private fun saveLabels(m: Map<String, Pair<String, String>>, loc: String) = io.execute {
+    private fun saveLabels(m: Map<String, SavedName>, namesFor: String) = io.execute {
         try {
             val t = java.io.File(labelFile.path + ".tmp")
-            t.bufferedWriter().use { w -> w.write(loc); w.write("\n"); for ((k, v) in m) { w.write(k); w.write("\t"); w.write(v.first); w.write("\t"); w.write(v.second); w.write("\n") } }
+            t.bufferedWriter().use { w -> w.write(namesFor); w.write("\n"); for ((k, v) in m) { w.write(k); w.write("\t"); w.write(v.version); w.write("\t"); w.write(v.name); w.write("\n") } }
             t.renameTo(labelFile)
         } catch (_: Exception) {}
     }
@@ -109,7 +113,7 @@ class AppRepo(private val ctx: Context) {
     fun load() {
         try { ctx.packageManager.getChangedPackages(seq)?.let { seq = it.sequenceNumber } } catch (_: Exception) {}
         val m = LinkedHashMap<String, App>()
-        val old = cachedLabels(); val fresh = HashMap<String, Pair<String, String>>(); var dirty = false
+        val saved = cachedLabels(); val fresh = HashMap<String, SavedName>(); var changed = false
         val me = Process.myUserHandle()
         for (u in um.userProfiles) {
             val isMain = u == me
@@ -120,15 +124,16 @@ class AppRepo(private val ctx: Context) {
                 val key = cn.packageName + "/" + cn.className + if (isMain) "" else "#$serial"
                 val ai = a.applicationInfo
                 val version = (ai.sourceDir ?: "") + ":" + a.firstInstallTime
-                val name = old[key]?.takeIf { it.first == version }?.second
-                    ?: clean(a.label?.toString() ?: cn.packageName).also { dirty = true }
-                fresh[key] = version to name
+                // the saved name if this exact version was seen before; otherwise read it from the app (the slow part)
+                val name = saved[key]?.takeIf { it.version == version }?.name
+                    ?: clean(a.label?.toString() ?: cn.packageName).also { changed = true }
+                fresh[key] = SavedName(version, name)
                 m[key] = App(key, cn, u, name, ai.category, version, !isMain, a).also { it.custom = nameOf(key) }
             }
         }
-        if (fresh.size != old.size) dirty = true   // something was uninstalled
+        if (fresh.size != saved.size) changed = true   // something was uninstalled
         labels = fresh
-        if (dirty) saveLabels(fresh, labelLocale)
+        if (changed) saveLabels(fresh, labelsFor)
         apps = m
     }
 

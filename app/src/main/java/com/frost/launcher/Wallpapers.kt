@@ -104,12 +104,17 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
         if (!photoFile.exists()) return null
         val name = "wall-$w-$h-${photoFile.lastModified()}-${photoFile.length()}.jpg"
         val cached = File(ctx.cacheDir, name)
-        if (cached.exists()) BitmapFactory.decodeFile(cached.path)?.let { if (it.width == w && it.height == h) return it }
+        if (cached.exists()) {
+            val b = BitmapFactory.decodeFile(cached.path)
+            if (b != null && b.width == w && b.height == h) return b
+        }
         val b = decodeCover(photoFile, w, h) ?: return null
         try {
-            ctx.cacheDir.listFiles { f -> f.name.startsWith("wall-") }?.forEach { it.delete() }
-            val t = File(cached.path + ".tmp"); t.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) }; t.renameTo(cached)
-        } catch (_: Exception) {}
+            ctx.cacheDir.listFiles { f -> f.name.startsWith("wall-") }?.forEach { it.delete() }   // the old photo or size
+            val tmp = File(cached.path + ".tmp")   // written in full, then renamed, so a half-written file is never read
+            tmp.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            tmp.renameTo(cached)
+        } catch (_: Exception) {}   // can't save it: fine, it's only a shortcut for next time
         return b
     }
     private fun decodeCover(f: File, w: Int, h: Int): Bitmap? {

@@ -51,7 +51,7 @@ class DockView(private val home: HomeView) : FrameLayout(home.context) {
         if (!prefs.showDock) return
         path.reset(); path.addRoundRect(rf.of(geo.dockX.toFloat(), geo.dockY.toFloat(), (geo.dockX + geo.dockW).toFloat(), (geo.dockY + geo.dockH).toFloat()), geo.dockR, geo.dockR, Path.Direction.CW)
         getLocationInWindow(tmp)
-        val frosted = prefs.blur && prefs.bDock && prefs.material != "flat"
+        val frosted = prefs.frostOn && prefs.bDock
         if (frosted) {
             c.save(); c.translate(0f, 0f)
             walls.drawFrost(c, path, tmp[0].toFloat(), tmp[1].toFloat(), if (Glass.on(prefs)) Glass.TINT else pal.dock)
@@ -93,7 +93,7 @@ class Indicator(private val home: HomeView) : View(home.context) {
         val pillA = if (showPill) 1 - mix else 0f
         val dotsA = if (!showDots) 0f else if (showPill) mix else 1f
         getLocationInWindow(tmp)
-        val frosted = prefs.blur && prefs.bDock && prefs.material != "flat"
+        val frosted = prefs.frostOn && prefs.bDock
         fun platter(w: Float, a: Float) {
             if (a <= 0f) return
             val r = rf.of((width - w) / 2, y, (width + w) / 2, y + h)

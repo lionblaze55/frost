@@ -51,6 +51,17 @@ Never commit anything in `signing/`.
 - New settings follow the recipe in ARCHITECTURE.md. A renamed stored value needs a migration in `Prefs.migrate()`.
 - Wording in the app and docs is plain and friendly: sentence case, no jargon, say what something does.
 
+### Keep it easy to read and edit by hand
+
+Frost should stay something a person can open, understand and change without a tour guide. That matters more than shaving off a millisecond, so speed-ups have to earn their keep:
+
+- **Make it fast where it counts, plainly elsewhere.** The hot paths are drawing (`onDraw`, paging, jiggle), touch handling and startup. Code that runs once per tap or per settings change should simply be clear.
+- **One source of truth.** If two places must agree (a list of settings, a cache key, a file format), build both from one function or constant, and say so in a comment where it's defined. Never copy a list by hand.
+- **Explain every cache where it's declared:** what it saves, what it's keyed by, and what empties it. If something could make it stale, the key must cover it, and ARCHITECTURE.md lists it under "Caches that survive a restart".
+- **Plain names and plain data.** Prefer a small named class (`SavedName(version, name)`) to a `Pair`, a named helper (`prefs.frostOn`) to a repeated condition, and a readable file format (one line per entry, a header saying what it's for) to a clever one.
+- **No tricks that need a comment to decode.** No bit-packing, no clever operator chains; if you find yourself writing one, there's usually a simpler shape.
+- **Recipes stay current.** When a change adds a step to doing something common (adding a setting, a page, a menu row), update the recipe in ARCHITECTURE.md in the same change.
+
 ## Pull requests
 
 Keep each pull request to one change, describe what it does and how you tested it, and include screenshots for anything visual. By contributing, you agree that your work is licensed under the project's GPL-3.0-or-later license.

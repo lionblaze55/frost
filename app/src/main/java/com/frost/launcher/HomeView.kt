@@ -294,7 +294,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     private var dockMoved = true
     fun invalidateFrost() {
         // folders, Clear tiles and Today View cards only need redrawing while they show the blurred wallpaper
-        if (!prefs.blur || prefs.material == "flat") return
+        if (!prefs.frostOn) return
         val c = pos.roundToInt()
         for (d in -1..1) pageViews.getOrNull(homeOf(c + d))?.let { pv -> for (k in 0 until pv.childCount) (pv.getChildAt(k) as? IconView)?.let { if (it.item is FolderItem || it.isClear()) it.invalidate() } }
         // dock folders only move (and so only need a new frost sample) when the dock slides at the edges
@@ -330,7 +330,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
      */
     fun overlayBackground(v: Float, kind: String, animate: Boolean = true, durMs: Long = 260) {
         val toggle = when (kind) { "folder" -> prefs.bPanels; "search" -> prefs.bSearch; else -> prefs.bMenus }
-        val blurOk = prefs.blur && toggle && prefs.material != "flat" && prefs.wallType != "system"
+        val blurOk = prefs.frostOn && toggle && prefs.wallType != "system"
         val live = blurOk && Build.VERSION.SDK_INT >= 31
         val dimAmt = ((if (kind == "search") .26f else if (kind == "folder") .08f else .12f) + if (blurOk) 0f else .25f) * prefs.bgDim
         val from = overlayFx; overlayFx = v
