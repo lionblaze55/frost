@@ -68,22 +68,38 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
     private val pending = HashMap<String, MutableList<(IconBmp) -> Unit>>()
     private val exec = Executors.newFixedThreadPool(2)
     private val main = Handler(Looper.getMainLooper())
-    var generation = 0; private set
 
     fun isDark() = prefs.theme == "dark" || (prefs.theme == "auto" && (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
     fun style(): String = if (prefs.iconStyle == "auto") (if (isDark()) "dark" else "default") else prefs.iconStyle
-    // The settings part of the cache key is the same for every icon, so it's built once and reused until a setting
-    // changes or the cache is cleared, instead of reading a dozen settings for every icon looked up.
-    private var styleKey = ""; private var styleKeyAt = -1L
-    private fun styleKey(): String {
-        val at = prefs.generation.toLong() shl 32 or (generation.toLong() and 0xFFFFFFFFL)
-        if (at != styleKeyAt) { styleKey = "${style()}|${prefs.shape}|${prefs.wrapLegacy}|${prefs.tintHue}|${prefs.tintSat}|${prefs.tintLight}|${prefs.iconPack}|${prefs.packShape}|${prefs.packUnthemed}|$generation"; styleKeyAt = at }
-        return styleKey
+    // ---------------------------------------------------------------- cache keys
+    // Each icon is cached under one key: the app, the size, and the "looks", meaning every setting and phone state that
+    // changes how icons are drawn. The memory cache and the disk cache use the same key, so there is one list to
+    // keep up to date: if you add anything that changes how icons look, add it to looksKey() and both caches follow.
+
+    /** everything that changes how every icon is drawn */
+    private fun looksKey() = listOf(
+        style(), prefs.shape, prefs.wrapLegacy, prefs.tintHue, prefs.tintSat, prefs.tintLight,
+        packTag(prefs.iconPack), prefs.packShape, prefs.packUnthemed,
+        ctx.resources.displayMetrics.densityDpi,
+        ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK,   // some apps ship night-mode icons
+    ).joinToString("|")
+    // Reading all that for every icon would be wasteful, so it's worked out once and reused until any setting changes
+    // (prefs.generation moves on) or invalidate() is called (dark mode, density or language changed).
+    private var looks = ""; private var looksFor = -1
+    private fun looks(): String { if (looksFor != prefs.generation) { looks = looksKey(); looksFor = prefs.generation }; return looks }
+    /** the cache key for [app] at [size]; [looks] is passed in by background work so it matches the request */
+    private fun key(app: App, size: Int, looks: String = looks()) = "${app.key}|${app.version}|$size|${packTag(prefs.iconOverride(app.key))}|$looks"
+    /** an icon pack, or a per-app pick ("pack|icon"), tagged with the pack's version so a pack update redraws its icons */
+    private fun packTag(v: String?): String = if (v.isNullOrEmpty()) "" else v + "@" + packVersion(v.substringBefore('|'))
+    private val packVer = HashMap<String, Long>()   // pack -> its last update time, until an app changes (packsChanged)
+    private fun packVersion(pkg: String): Long = synchronized(packVer) {
+        packVer.getOrPut(pkg) { try { ctx.packageManager.getPackageInfo(pkg, 0).lastUpdateTime } catch (_: Exception) { 0L } }
     }
-    private fun key(app: App, size: Int) = "${app.key}|${app.version}|$size|${prefs.iconOverride(app.key)}|${styleKey()}"
-    fun invalidate() { generation++; cache.evictAll() }
+
+    /** settings or the phone's appearance changed: work out the looks again and drop icons held in memory */
+    fun invalidate() { looksFor = -1; cache.evictAll() }
     /** an app was installed, updated or removed: an icon pack may have changed, so re-check pack versions */
-    fun packsChanged() = synchronized(packVer) { packVer.clear() }
+    fun packsChanged() { synchronized(packVer) { packVer.clear() }; looksFor = -1 }
 
     /** the icon an icon pack gives this app: a per-app pick first, then the chosen pack's own mapping */
     private fun packIcon(app: App, s: Int): Drawable? {
@@ -110,9 +126,9 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
         if (waiting != null) { waiting += ready; return null }
         pending[k] = mutableListOf(ready)
         synchronized(sizes) { sizes += size }
-        val gen = generation
+        val looks = looks()
         exec.execute {
-            val r = try { obtain(app, size, gen) } catch (e: Throwable) { null }
+            val r = try { obtain(app, size, k, looks) } catch (e: Throwable) { null }
             main.post {
                 val list = pending.remove(k) ?: return@post
                 if (r != null) { cache.put(k, r); list.forEach { it(r) } }
@@ -131,41 +147,38 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
     // This is what makes a cold start (after a reboot, an update or Restart Frost) fast: the loading screen waits
     // for decoding small PNGs instead of rebuilding every icon.
     private val sizes = sortedSetOf<Int>()   // every size asked for in this run (only a handful)
-    private fun obtain(app: App, size: Int, gen: Int): IconBmp {
+    /** runs on a background thread; [k] is the request's key, [looks] the looks it was made with */
+    private fun obtain(app: App, size: Int, k: String, looks: String): IconBmp {
         val larger = synchronized(sizes) { sizes.tailSet(size + 1).toList() }
-        for (t in larger) cache.get(keyAt(app, t, gen))?.let { return IconBmp(scaleDown(it.bmp, size), it.clear, it.shaped) }
-        val dk = diskKey(app, size)
-        fromDisk(dk)?.let { return it }
-        return render(app, size).also { if (!it.placeholder) toDisk(dk, it) }
+        for (t in larger) cache.get(key(app, t, looks))?.let { return IconBmp(scaleDown(it.bmp, size), it.clear, it.shaped) }
+        val file = fileHash(k)
+        fromDisk(file)?.let { return it }
+        return render(app, size).also { if (!it.placeholder) toDisk(file, it) }
     }
-    /** the memory-cache key for another size, as it was when this request was made (so stale sizes never match) */
-    private fun keyAt(app: App, size: Int, gen: Int): String =
-        if (gen != generation) "" else "${app.key}|${app.version}|$size|${prefs.iconOverride(app.key)}|${styleKey}"
-    /** halves with filtering until close, then a last filtered step: smooth even at a quarter of the size */
+    /**
+     * A copy of [src] (always larger) at size [s]. One big smooth step would skip pixels and look rough, so it halves
+     * while still twice too big, then takes one last smooth step. [src] itself is never recycled: it's still cached.
+     */
     private fun scaleDown(src: Bitmap, s: Int): Bitmap {
         var b = src
-        while (b.width / 2 >= s) { val h = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true); if (b !== src) b.recycle(); b = h }
-        if (b.width == s) return if (b === src) src.copy(Bitmap.Config.ARGB_8888, false) else b
-        val out = Bitmap.createScaledBitmap(b, s, s, true); if (b !== src) b.recycle(); return out
+        while (b.width / 2 >= s) {
+            val half = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)
+            if (b !== src) b.recycle()
+            b = half
+        }
+        if (b.width == s) return b
+        val out = Bitmap.createScaledBitmap(b, s, s, true)
+        if (b !== src) b.recycle()
+        return out
     }
 
     // The disk cache lives in the app's cache folder, so Android may clear it when space is short; that only costs a
-    // slower start. Entries are named by a hash of everything that changes the picture (app version, size, style
-    // settings, icon pack and its version); the picture's two flags are part of the file name.
+    // slower start. Files are named "<hash of the cache key>.<flags>.png": the same key as the memory cache, so a
+    // change of settings simply looks for different files. The two flags are IconBmp.clear and IconBmp.shaped.
     private val diskDir = java.io.File(ctx.cacheDir, "icons")
-    private var diskIndex: HashMap<String, String>? = null   // hash -> file name
-    private val packVer = HashMap<String, Long>()
-    private fun packVersion(pkg: String): Long = synchronized(packVer) {
-        packVer.getOrPut(pkg) { try { ctx.packageManager.getPackageInfo(pkg, 0).lastUpdateTime } catch (_: Exception) { 0L } }
-    }
-    private fun diskKey(app: App, size: Int): String {
-        val o = prefs.iconOverride(app.key)
-        val packs = listOfNotNull(prefs.iconPack.takeIf { it.isNotEmpty() }, o?.substringBefore('|', "")?.takeIf { it.isNotEmpty() })
-        val ver = packs.joinToString(",") { it + "@" + packVersion(it) }
-        val raw = "${app.key}|${app.version}|$size|$o|${style()}|${prefs.shape}|${prefs.wrapLegacy}|${prefs.tintHue}|${prefs.tintSat}|${prefs.tintLight}|${prefs.packShape}|${prefs.packUnthemed}|$ver|${ctx.resources.displayMetrics.densityDpi}|${ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK}"   // some apps ship night-mode icons
-        val d = java.security.MessageDigest.getInstance("SHA-1").digest(raw.toByteArray())
-        return d.joinToString("") { "%02x".format(it) }
-    }
+    private var diskIndex: HashMap<String, String>? = null   // hash -> file name, read from the folder once
+    private fun fileHash(key: String): String =
+        java.security.MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun index(): HashMap<String, String> = synchronized(diskDir) {
         diskIndex ?: HashMap<String, String>().also { m ->
             diskDir.mkdirs()

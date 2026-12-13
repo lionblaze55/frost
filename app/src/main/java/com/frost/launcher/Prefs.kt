@@ -5,7 +5,13 @@ import android.content.SharedPreferences
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
-/** All user settings. Every write notifies listeners with the key so the UI can update just what changed. */
+/**
+ * All user settings. Every write notifies listeners with the key so the UI can update just what changed.
+ *
+ * To add a setting, add one line to the list below, like `var mySetting by b(true)`: b/i/f/l/s make a Boolean, Int,
+ * Float, Long or String setting with that default, stored under the property's own name. Then follow the steps under
+ * "Settings" in ARCHITECTURE.md (the Settings row, what to redraw, the docs).
+ */
 class Prefs(ctx: Context) {
     val sp: SharedPreferences = ctx.getSharedPreferences("frost", Context.MODE_PRIVATE)
     private val listeners = mutableListOf<(String) -> Unit>()
@@ -14,7 +20,8 @@ class Prefs(ctx: Context) {
     fun changed(key: String) = listeners.toList().forEach { it(key) }
 
     // Settings are read constantly while drawing (every icon, every paging frame), so each one is kept in memory
-    // after its first read. Any write to the file, from here or anywhere else, bumps [gen] and they're read again.
+    // after its first read. Any write to the file, from here or anywhere else, bumps [gen], and every setting is read
+    // from the file again the next time it's used. You never need to think about this when adding a setting.
     private val gen = java.util.concurrent.atomic.AtomicInteger()
     /** changes whenever any setting may have changed; Icons uses it to know when its cache key is out of date */
     val generation get() = gen.get()
@@ -27,17 +34,20 @@ class Prefs(ctx: Context) {
     private fun l(d: Long) = Delegate({ k -> sp.getLong(k, d) }, { k, v -> sp.edit().putLong(k, v).apply() })
     private fun s(d: String) = Delegate({ k -> sp.getString(k, d) ?: d }, { k, v -> sp.edit().putString(k, v).apply() })
 
+    /** one setting: reads and writes SharedPreferences under the property's name, keeping the value in memory */
     inner class Delegate<T>(val get: (String) -> T, val put: (String, T) -> Unit) : ReadWriteProperty<Any?, T> {
         private var value: T? = null
-        @Volatile private var at = -1   // the generation [value] was read in; written after value, so other threads see both
+        // which [gen] the value was read in. Set after [value], and volatile, so a background thread never sees a new
+        // readIn with an old value.
+        @Volatile private var readIn = -1
         @Suppress("UNCHECKED_CAST")
         override fun getValue(thisRef: Any?, property: KProperty<*>): T {
             val g = gen.get()
-            if (at != g) { value = get(property.name); at = g }
+            if (readIn != g) { value = get(property.name); readIn = g }
             return value as T
         }
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
-            put(property.name, value); this.value = value; at = gen.get()
+            put(property.name, value); this.value = value; readIn = gen.get()
             changed(property.name)
         }
     }
@@ -63,6 +73,8 @@ class Prefs(ctx: Context) {
     var dockCount by i(4); var showDock by b(true); var newApps by s("home"); var today by b(true); var todaySearch by b(true); var swipeRight by s(""); var rightApp by s(""); var library by b(true); var libKeyboard by b(false); var pageDots by b(true)
     var askedDefault by b(false)
     // icon packs: a global pack, plus per-app picks from any pack ("packPkg|drawable")
+    /** surfaces show the blurred wallpaper at all: blur is on and the material isn't Flat (each surface has its own switch too) */
+    val frostOn get() = blur && material != "flat"
     var iconPack by s(""); var packShape by b(true); var packUnthemed by b(true)
     fun iconOverride(appKey: String): String? = overrides()[appKey]
     fun setIconOverride(appKey: String, v: String?) {

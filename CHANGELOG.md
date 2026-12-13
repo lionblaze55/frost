@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.10.1
+No visible changes: the code behind the 2.10 speed-ups was made simpler to read and safer to edit. Contributors will find the rules for keeping Frost readable in CONTRIBUTING.md.
+
 ## 2.10
 A speed pass, mostly for starting up:
 - **Faster cold start.** Finished icons are now kept on disk, so after a reboot, an update or Restart Frost the loading screen waits for small images to load instead of every icon being rebuilt. App names are kept too, instead of being read from every installed app each time Frost starts.

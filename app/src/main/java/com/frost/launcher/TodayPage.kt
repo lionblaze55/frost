@@ -232,7 +232,7 @@ class TodayPage(private val home: HomeView) : FrameLayout(home.context) {
             // the same frosted backing as Home Screen widgets, for widgets with see-through backgrounds
             getLocationInWindow(loc)
             val glass = Glass.on(home.prefs)
-            if (home.prefs.blur && home.prefs.material != "flat") home.walls.drawFrost(c, path, loc[0].toFloat(), loc[1].toFloat(), if (glass) Glass.TINT else if (home.pal.dark) 0x52202020 else 0x33FFFFFF)
+            if (home.prefs.frostOn) home.walls.drawFrost(c, path, loc[0].toFloat(), loc[1].toFloat(), if (glass) Glass.TINT else if (home.pal.dark) 0x52202020 else 0x33FFFFFF)
             else c.drawColor(if (home.pal.dark) 0xCC2C2C2E.toInt() else 0xCCF2F2F7.toInt())
             if (glass) home.drawGlassEdge(c, rim)
         }

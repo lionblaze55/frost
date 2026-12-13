@@ -113,7 +113,7 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
         dirty = true
         if (idleQueued) return
         idleQueued = true
-        android.os.Looper.myQueue().addIdleHandler { idleQueued = false; if (dirty) rebuild(); false }
+        android.os.Looper.myQueue().addIdleHandler { idleQueued = false; if (dirty) rebuild(); false }   // false: run once
     }
     /** draws every listed app's icon in the background, so the list is ready before anyone scrolls it */
     fun prefetchIcons() { if (dirty) rebuild(); for (r in rows) if (r is Row.AppRow) home.icons.get(r.app, iconSize) { } }
