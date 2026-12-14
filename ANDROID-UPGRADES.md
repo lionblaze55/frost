@@ -20,7 +20,7 @@ There are two separate jobs, and it's worth doing them in this order:
 2. Install the new platform: Android Studio → SDK Manager → SDK Platforms, or `sdkmanager "platforms;android-NN"`.
 3. In `app/build.gradle.kts`, set `compileSdk` and `targetSdk` to the new number. Leave `minSdk` alone unless you mean to drop old phones.
 4. If the build asks for a newer Android Gradle Plugin, update it (see [Build tools](#build-tools) below).
-5. Run `scripts/check.sh`. Lint often finds new warnings with a new target: fix them, or, if one is deliberate, suppress it with a comment saying why (the existing `@SuppressLint` lines show the style).
+5. Run `scripts/check.sh`. (Lint's "not targeting the latest Android" warning, `OldTargetApi`, is turned off in `app/build.gradle.kts`, because this runbook is how the target gets raised.) Lint often finds new warnings with a new target: fix them, or, if one is deliberate, suppress it with a comment saying why (the existing `@SuppressLint` lines show the style).
 6. Fix the changes you noted in step 1, then run the full [TESTING.md](TESTING.md) on the new Android **and** on an older one. A change that fixes the new version must not break the old one: wrap it in `if (Build.VERSION.SDK_INT >= NN)`.
 7. Add a CHANGELOG line ("Now targets Android N"), and release.
 
