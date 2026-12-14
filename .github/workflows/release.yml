@@ -84,8 +84,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
-        if: steps.v.outputs.skip == 'false'
+      # No SDK setup step: GitHub's Ubuntu machines come with the Android SDK installed (ANDROID_HOME), and Gradle
+      # downloads any platform it's missing. (android-actions/setup-android broke when the machines' SDK tools updated.)
 
       - name: Build and lint
         if: steps.v.outputs.skip == 'false'
