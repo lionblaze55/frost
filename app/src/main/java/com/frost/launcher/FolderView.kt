@@ -182,7 +182,7 @@ class FolderView(
 
     // dragging inside the folder
     private var mvKey = -1; private var mvRun: Runnable? = null
-    fun dragOver(d: HomeView.Drag, x: Float, y: Float) {
+    fun dragOver(d: HomeDrag.Drag, x: Float, y: Float) {
         val lx = x - px; val ly = y - py
         val c = ((lx - padX - I / 2f) / pitchX).roundToInt().coerceIn(0, 2)
         val r = ((ly - padY - I / 2f) / rowP).roundToInt().coerceIn(0, 2)

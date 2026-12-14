@@ -1,6 +1,6 @@
 # How Frost is built
 
-A map of the code for anyone changing it. For what the app does, see the [wiki](wiki/Home.md).
+A map of the code for anyone changing it. For what the app does, see the [wiki](wiki/Home.md). To check a change by hand, see [TESTING.md](TESTING.md); for keeping up with new Android versions, [ANDROID-UPGRADES.md](ANDROID-UPGRADES.md).
 
 ## Ground rules
 
@@ -17,7 +17,11 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 | File | Responsibility |
 |---|---|
 | `LauncherActivity.kt` | `FrostApp` (process-wide singletons), `BadgeService` (notification counts), and the home activity: window setup, Home/Back, resume, settings and app-change listeners, the widget bind/setup flow |
-| `HomeView.kt` | The whole home screen: pages, touch handling, paging, edit mode, drag and drop, overlays' background blur, app-open and going-home animations |
+| `HomeView.kt` | The whole home screen: the view tree, laying out pages and the dock, the loading screen, the blur behind overlays, the app-open and going-home animations. Its helpers below each live in their own file |
+| `HomePaging.kt` | Which page is showing (`cur`, `pos`) and the spring that moves between pages |
+| `HomeTouch.kt` | What each finger gesture means: who gets a touch, the gesture state machine, long-press, tap, and what's under a finger |
+| `HomeEdit.kt` | Edit mode: jiggling icons and the Edit / Done bar |
+| `HomeDrag.kt` | Drag and drop: moving items, making folders, turning pages at the edge, pushing items onto the next page |
 | `HomeChrome.kt` | What HomeView draws but doesn't lay out: the wallpaper layer (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`), and the loading screen (`LoadingView`) |
 | `Restart.kt` | Settings → Restart Frost, and the tiny helper activity that relaunches Frost from its own process |
 | `IconView.kt` | One item on the home screen: app icon, folder tile or hosted widget, with its name, badge, delete badge and resize handle |
@@ -94,7 +98,7 @@ home.rebuild()            // or layoutPage(pi, animate = true) to spring icons i
 
 ## Touch
 
-`HomeView.onInterceptTouchEvent` decides who owns each gesture (its comment lists the cases). Then `down` / `move` / `up` run a small state machine: a gesture starts in `Mode.NONE` and picks exactly one mode (PAGE, PULL, DRAG, MENU, FPAGE, GESTURE, RESIZE, IGNORE) once it passes the touch slop.
+All touch handling is in `HomeTouch.kt`. `intercept` decides who owns each gesture (its comment lists the cases). Then `down` / `move` / `up` run a small state machine: a gesture starts in `Mode.NONE` and picks exactly one mode (PAGE, PULL, DRAG, MENU, FPAGE, GESTURE, RESIZE, IGNORE) once it passes the touch slop. The modes hand off to the other helpers: PAGE to `HomePaging`, DRAG to `HomeDrag`. To add a gesture: add a mode, pick it in `move`, drive it in `move` and finish it in `up`.
 
 Two traps that have caused real bugs:
 

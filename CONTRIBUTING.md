@@ -39,7 +39,7 @@ Never commit anything in `signing/`.
 
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md), especially the ground rules and the traps under Touch and Animations.
 2. Run `scripts/check.sh`. It builds, runs lint and checks for known problems.
-3. Test on a real phone. Gestures, animations and widgets can't be tested any other way.
+3. Test on a real phone with [TESTING.md](TESTING.md): the quick check, plus the sections for the files you changed (its last table says which). Gestures, animations and widgets can't be tested any other way.
 4. Update the docs: the wiki page for the feature, `wiki/Settings-Reference.md` for any new setting, and a line in `CHANGELOG.md` under a new version heading.
 
 ## Code style

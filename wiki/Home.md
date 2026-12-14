@@ -32,3 +32,5 @@ New here? Start with **[Getting started](Getting-Started.md)**.
 - [Architecture](../ARCHITECTURE.md): how the code fits together
 - [Contributing](../CONTRIBUTING.md): building, code style and sending changes
 - [Releasing](../RELEASING.md): the release checklist
+- [Testing](../TESTING.md): what to check by hand before a release
+- [New Android versions](../ANDROID-UPGRADES.md): what to do each year when Android updates

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.2
+No visible changes. This release makes Frost easier to look after by hand:
+- The home screen's code is split into smaller files, each about one thing: paging, touch, edit mode and dragging.
+- New TESTING.md: what to check on a phone before each release, and which checks go with which part of the code.
+- New ANDROID-UPGRADES.md: what to do each year when a new Android version comes out, and the parts of Frost that depend on it.
+
 ## 2.10.1
 No visible changes: the code behind the 2.10 speed-ups was made simpler to read and safer to edit. Contributors will find the rules for keeping Frost readable in CONTRIBUTING.md.
 
