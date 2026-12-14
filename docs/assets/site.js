@@ -85,14 +85,14 @@ for(const k of names){
   };
   im.src='screenshots/'+k+'.png';
 }
-const F=[['Home screen','Four or five columns, as many rows as fit, and pages that swipe with a gentle spring.'],
- ['Icons your way','Smooth corners, Samsung’s squircle, circles or squares, in Default, Dark, Tinted or Clear. Icon packs work too.'],
+const F=[['Home screen','Four or five columns, as many rows as fit, and pages you swipe between.'],
+ ['Icons','Smooth corners, Samsung’s squircle, circles or squares, in Default, Dark, Tinted or Clear. Icon packs work too.'],
  ['Real widgets','Put any app’s widgets on your home screen in small, medium or large. They line up neatly with your icons.'],
  ['Today View','Swipe right for a page of widgets, or set that swipe to open your favourite app instead.'],
  ['Search and gestures','Swipe up to search and down for notifications, or change them. Search finds apps and settings, and does quick maths.'],
- ['Frosted, glass or flat','Pick the look you like, and choose how much blur you want and where.'],
- ['Smooth motion','Apps grow out of their icons and fly back home. Prefer less movement? Turn it down or off.'],
- ['Hidden apps','Tuck apps away out of sight, and bring them back with a tap whenever you need them.'],
+ ['Blur and materials','Frosted, Glass or Flat, and you choose how much blur and where it goes.'],
+ ['Animations','Apps grow out of their icons and shrink back when you go home. You can turn motion down or off.'],
+ ['Hidden apps','Hide apps you don’t want to see. Unhide them any time in Settings.'],
  ['Backups','Frost can back up your layout, icons and settings on a schedule to any folder, including cloud ones.']];
 document.getElementById('fgrid').innerHTML=F.map(([t,d])=>`<div><h3><i></i>${t}</h3><p>${d}</p></div>`).join('');
 const tr=document.getElementById('track');
