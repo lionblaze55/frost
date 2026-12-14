@@ -95,7 +95,7 @@ class MenuView(private val home: HomeView, private val anchor: RectF, private va
     // Lifting the finger picks a row only if the finger actually slid to it after the menu appeared.
     // A row that merely opened under a still finger is never chosen by letting go.
     private var tx0 = Float.NaN; private var ty0 = 0f; private var startRow: View? = null; private var armed = false
-    fun track(x: Float, y: Float, dist: Float, startDrag: (HomeView.Target.Icon) -> Unit) {
+    fun track(x: Float, y: Float, dist: Float, startDrag: (TouchTarget.Icon) -> Unit) {
         val r = rowAt(x, y)
         if (tx0.isNaN()) { tx0 = x; ty0 = y; startRow = r?.first }
         if (!armed && (kotlin.math.hypot(x - tx0, y - ty0) > dp(10f) || (r != null && r.first !== startRow))) armed = true
@@ -103,7 +103,7 @@ class MenuView(private val home: HomeView, private val anchor: RectF, private va
         if (r == null && dist > dp(14f) && draggable != null && !closing) {
             close(true)
             val ctx = when { draggable.parent === home.dock -> "dock"; home.folder?.owns(draggable.item?.id ?: "") == true -> "folder"; else -> "page" }
-            startDrag(HomeView.Target.Icon(draggable, ctx))
+            startDrag(TouchTarget.Icon(draggable, ctx))
         }
     }
     fun release(x: Float, y: Float) { highlight(null); if (armed) rowAt(x, y)?.let { pick(it.second) } }

@@ -17,7 +17,7 @@
    ```
 
    It checks the changelog entry, sets the version and bumps `versionCode`, updates the README title, builds and lints, makes sure the APK is signed, and copies it to `dist/Frost-2.8.3.apk` and `docs/Frost.apk` (the website's download button).
-4. **Test the APK** on a real phone by installing it over the previous release. Check your layout survived, then try gestures, a folder, a widget and search.
+4. **Test the APK** on a real phone, installed over the previous release, using [TESTING.md](TESTING.md): the quick check every time, plus the sections for whatever changed.
 5. **Commit and push:**
 
    ```
