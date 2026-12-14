@@ -54,6 +54,10 @@ android {
         disable += listOf("SetTextI18n", "HardcodedText")
         // The round icon is the same square tile as the normal icon: launchers cut it to their own shape.
         disable += "IconLauncherShape"
+        // Lint compares targetSdk with the newest Android installed on the machine, so a build fails as soon as a
+        // newer SDK appears (as it does on GitHub's build machines). Raising the target is a planned yearly job with
+        // its own steps and testing: see ANDROID-UPGRADES.md.
+        disable += "OldTargetApi"
         // (The portrait lock and the back-callback flag are deliberate too; they're marked in AndroidManifest.xml.)
     }
 }
