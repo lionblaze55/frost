@@ -119,6 +119,15 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 - [ ] Back up now, change things, then Restore: everything comes back, including wallpaper and icon settings.
 - [ ] Reset All Settings keeps the layout; Reset Home Screen Layout keeps the settings and can be undone from the Edit menu; Reset Icons and Names puts back the original icons and names.
 
+### Updates
+Easiest to test with an older version installed (an older APK from GitHub's releases page), since the newest one has nothing to offer.
+- [ ] With "Tell me about new versions" on, opening Frost shows the update popup with what changed in every newer version.
+- [ ] **Download** opens the new APK in the browser; installing it keeps your layout and settings.
+- [ ] **Later** closes it; it doesn't come back until the next check (6 hours or more later).
+- [ ] **Don't show again** turns the setting off, and the popup stops appearing, even after Restart Frost.
+- [ ] Settings → Updates → **Check for updates** still works with the setting off, and says "up to date" on the newest version.
+- [ ] With no connection, Check for updates says it couldn't reach GitHub, and nothing else breaks.
+
 ### Startup and speed
 - [ ] Restart Frost twice in a row: the second start is quick (the caches are being used).
 - [ ] Swipe between pages and jiggle in edit mode: smooth, no stutters.
@@ -144,3 +153,4 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 | `Prefs.kt`, `SettingsActivity.kt` | the settings you touched, Backup, restore and reset |
 | `LauncherActivity.kt` | Opening apps and coming back, Widgets, Badges |
 | `Backup.kt` | Backup, restore and reset |
+| `Updates.kt` | Updates |

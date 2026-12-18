@@ -196,6 +196,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         if (introAfterLoad) { introAfterLoad = false; returnAnimation() }
         // App Library's icons aren't needed yet: draw them now in the background, so its list never pops in either
         postDelayed({ libPage?.prefetchIcons(); icons.trimDisk() }, 400)
+        postDelayed({ Updates.checkOnLaunch(act, prefs) }, 1500)   // after the home screen has settled
     }
 
     /**

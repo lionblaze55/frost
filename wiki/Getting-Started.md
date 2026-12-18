@@ -2,7 +2,7 @@
 
 ## What you need
 
-Any phone running Android 8.0 or newer. Frost is about 250 KB and doesn't need Google services, an account or an internet connection.
+Any phone running Android 8.0 or newer. Frost is about 250 KB and doesn't need Google services or an account. It works fully offline; an internet connection is only used to check for new versions.
 
 ## Installing
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11
+- **Update checks.** When a new version of Frost is out, a popup tells you what's changed since yours. **Download** opens the new APK in your browser; open it and Frost updates in place, keeping your layout. **Later** closes it, and **Don't show again** turns the popup off for good.
+- New **Settings → Updates**: check for updates by hand, see when Frost last checked, and turn the popup on or off.
+- Frost now has the internet permission, used only for this. It reads Frost's public release list on GitHub at most every 6 hours, sends nothing about you, and never goes online by itself once the popup is turned off. All of it is in one file, `Updates.kt`.
+
 ## 2.10.2
 No visible changes. This release makes Frost easier to look after by hand:
 - The home screen's code is split into smaller files, each about one thing: paging, touch, edit mode and dragging.
