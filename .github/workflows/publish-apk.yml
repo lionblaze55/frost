@@ -1,0 +1,78 @@
+# Publishes a signed APK that was pushed to the apk-drop branch (by scripts/drop-release.sh) as a GitHub release.
+#
+# This file is copied onto the apk-drop branch by the script; it does nothing on main. The branch holds only this
+# workflow and release/: the APK, its version and the main commit it was built from. It's replaced (force-pushed)
+# on every drop, so it never grows. See RELEASING.md.
+name: Publish APK
+
+on:
+  push:
+    branches: [apk-drop]
+
+permissions:
+  contents: write   # to create the tag and the release
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # SHA-256 of Frost's signing certificate (public; the same as signing/frost-cert.pem). An APK signed with any other
+  # key couldn't update Frost, so it's never published.
+  FROST_CERT_SHA256: d7658fc36626747b1e2ce7bca54af146903876ffb764343c775234ee456d50fa
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the drop
+        id: drop
+        run: |
+          v=$(cat release/version.txt)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "commit=$(cat release/commit.txt)" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+            echo "::notice::v$v is already released; nothing to do."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the APK is signed with Frost's key
+        if: steps.drop.outputs.exists != 'true'
+        run: |
+          apk="release/Frost-${{ steps.drop.outputs.version }}.apk"
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          got=$("$signer" verify --print-certs "$apk" | sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-f]+).*$/\1/p' | head -1)   # wording varies between apksigner versions
+          if [ "$got" != "$FROST_CERT_SHA256" ]; then
+            "$signer" verify --print-certs "$apk" || true
+            echo "::error::$apk isn't signed with Frost's key (got '$got'), so it couldn't update Frost. Not publishing."
+            exit 1
+          fi
+
+      - name: Release notes
+        if: steps.drop.outputs.exists != 'true'
+        run: |
+          v=${{ steps.drop.outputs.version }}
+          # the changelog as it was in the commit the APK was built from
+          git fetch -q origin main
+          git show "${{ steps.drop.outputs.commit }}:CHANGELOG.md" > CHANGELOG.md 2>/dev/null || git show origin/main:CHANGELOG.md > CHANGELOG.md
+          awk -v h="## $v" '$0 == h {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then echo "See CHANGELOG.md." > notes.md; fi
+          (cd release && sha256sum "Frost-$v.apk") > "Frost-$v.apk.sha256"
+          {
+            echo
+            echo "**Install:** download \`Frost-$v.apk\` on your phone and open it. Updates install over earlier versions and keep your layout."
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 "Frost-$v.apk.sha256")\`"
+          } >> notes.md
+          cat notes.md
+
+      - name: Publish the release
+        if: steps.drop.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ steps.drop.outputs.version }}
+          gh release create "v$v" "release/Frost-$v.apk" "Frost-$v.apk.sha256" \
+            --title "Frost $v" --notes-file notes.md --target "${{ steps.drop.outputs.commit }}"
