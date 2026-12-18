@@ -163,7 +163,7 @@ class SettingsActivity : Activity() {
 
     // ---------------------------------------------------------------- pages
     private fun open(id: String) = startActivity(Intent(this, SettingsActivity::class.java).putExtra("page", id))
-    private fun page(id: String): Page? = when (id) { "main" -> main(); "home" -> home(); "icons" -> icons(); "wallpaper" -> wallpaper(); "blur" -> blur(); "anim" -> anim(); "appearance" -> appearance(); "search" -> search(); "badges" -> badges(); "hidden" -> hidden(); "backup" -> backup(); "reset" -> reset(); "about" -> about(); else -> null }
+    private fun page(id: String): Page? = when (id) { "main" -> main(); "home" -> home(); "icons" -> icons(); "wallpaper" -> wallpaper(); "blur" -> blur(); "anim" -> anim(); "appearance" -> appearance(); "search" -> search(); "badges" -> badges(); "hidden" -> hidden(); "backup" -> backup(); "reset" -> reset(); "updates" -> updates(); "about" -> about(); else -> null }
     private fun nav(label: String, g: String, color: Int, id: String, value: () -> String = { "" }) = Row.Nav(label, g, color, value) { open(id) }
     private fun pct(v: Float) = "${(v * 100).roundToInt()}%"
 
@@ -181,6 +181,7 @@ class SettingsActivity : Activity() {
             nav("Hidden apps", "hide", 0xFF6E6E76.toInt(), "hidden") { fa.model.L.hidden.size.let { if (it == 0) "None" else "$it hidden" } },
             nav("Backup & restore", "box", 0xFFA45AD6.toInt(), "backup") { if (Backup.tree(fa) == null) "Not set up" else if (p.backupEvery == 0) "Manual" else "Automatic" },
             nav("Reset", "undo", 0xFF8A8A92.toInt(), "reset") { "Icons and names, layout, settings, or everything" },
+            nav("Updates", "globe", 0xFF2EAD5B.toInt(), "updates") { if (p.updatePopup) "Tells you about new versions" else "Check by hand" },
             nav("About Frost", "info", 0xFF3E7BFA.toInt(), "about") { "Version ${BuildConfig.VERSION_NAME}" })),
         Section(null, listOf(Row.Button("Restart Frost") { Restart.now(this) }),
             "Closes Frost and opens it fresh. Try this if something looks stuck or out of place. Your layout and settings are kept."),
@@ -409,9 +410,28 @@ class SettingsActivity : Activity() {
         finishAffinity()
         Runtime.getRuntime().exit(0)
     }
-    private fun about() = Page("About Frost", listOf(Section(null, listOf(Row.Info("Frost Launcher", "Version ${BuildConfig.VERSION_NAME}"), Row.Info("License", "GPL-3.0-or-later"), Row.Info("Network access", "None"),
+    /** Settings → Updates. The checking itself is in Updates.kt */
+    private fun updates() = Page("Updates", listOf(
+        Section(null, listOf(Row.Info("This version", BuildConfig.VERSION_NAME),
+            Row.Info("Last checked", if (p.updateChecked == 0L) "Never" else android.text.format.DateUtils.getRelativeTimeSpanString(p.updateChecked).toString()),
+            Row.Button("Check for updates") {
+                toast("Checking…")
+                Updates.check(p) { r ->
+                    when {
+                        r == null -> toast("Couldn't reach GitHub. Check your connection and try again.")
+                        r.newest == null -> { toast("Frost is up to date."); render() }
+                        else -> { Updates.offer(this, p, r) { render() }; render() }
+                    }
+                }
+            })),
+        Section(null, listOf(Row.Toggle("Tell me about new versions", "Checks when Frost starts, at most every 6 hours", { p.updatePopup }) { p.updatePopup = it }),
+            "Checking for updates is the only thing Frost goes online for. It reads Frost's public release list on GitHub and sends nothing about you. Turn this off and Frost never connects by itself; Check for updates above still works."),
+        Section(null, listOf(Row.Button("All releases on GitHub") { start(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/lionblaze55/frost/releases"))) })),
+    ))
+
+    private fun about() = Page("About Frost", listOf(Section(null, listOf(Row.Info("Frost Launcher", "Version ${BuildConfig.VERSION_NAME}"), Row.Info("License", "GPL-3.0-or-later"), Row.Info("Network access", "Update checks only"),
             Row.Button("Support Frost on Ko-fi") { start(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://ko-fi.com/lionblaze55"))) }),
-        "Free and open-source software, written in Kotlin. Frost has no internet permission, no analytics and no ads. Icon shapes, wallpapers and glyphs are original. The Ko-fi page opens in your browser.")))
+        "Free and open-source software, written in Kotlin. Frost has no analytics and no ads, and only goes online to check GitHub for new versions (Settings → Updates). Icon shapes, wallpapers and glyphs are original. The Ko-fi page opens in your browser.")))
 
     // ---------------------------------------------------------------- helpers
     /** the app that swiping right from the first Home Screen page opens */

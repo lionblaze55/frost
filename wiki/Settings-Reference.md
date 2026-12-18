@@ -114,6 +114,17 @@ Reset Icons and Names, Reset Home Screen Layout, Reset All Settings, Erase Frost
 
 At the bottom of the main settings page. Closes Frost and opens it fresh, which clears up anything that looks stuck or out of place. Your layout and settings are kept.
 
+## Updates
+
+| Setting | What it does |
+|---|---|
+| This version / Last checked | Which version you have, and when Frost last heard from GitHub |
+| Check for updates | Asks GitHub now. If there's a newer version, the update popup opens with what's changed |
+| Tell me about new versions | On by default. When Frost starts (at most every 6 hours) it checks GitHub and shows the popup if there's an update. The popup's **Don't show again** turns this off; turn it back on here |
+| All releases on GitHub | Opens Frost's releases page in your browser |
+
+The update popup lists what's new in every version since yours. **Download** opens the new APK in your browser: open the downloaded file and it installs over Frost, keeping your layout and settings. **Later** closes it until the next check.
+
 ## About Frost
 
 Version, license, network access (None) and a link to support Frost on Ko-fi.

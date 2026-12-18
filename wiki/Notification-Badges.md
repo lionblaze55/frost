@@ -17,4 +17,4 @@ Folders show the total for all the apps inside them.
 
 ## Privacy
 
-Frost only counts notifications per app to draw badges. It doesn't read, store or send their contents, and it has no internet access anyway (see [Privacy and permissions](Privacy-and-Permissions.md)). If you'd rather not grant notification access, leave badges off. Nothing else in Frost needs it.
+Frost only counts notifications per app to draw badges. It doesn't read, store or send their contents, and it never sends anything anywhere (see [Privacy and permissions](Privacy-and-Permissions.md)). If you'd rather not grant notification access, leave badges off. Nothing else in Frost needs it.

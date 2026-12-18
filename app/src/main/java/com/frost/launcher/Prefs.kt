@@ -111,6 +111,8 @@ class Prefs(ctx: Context) {
     fun clearLabelOverrides() { sp.edit().remove("labelOverrides").apply(); lv = null; changed("labelOverrides") }
     // automatic backups
     var backupTree by s(""); var backupEvery by i(0); var backupKeep by i(10); var lastBackup by l(0L)
+    // updates (see Updates.kt): the launch check and its popup, and when GitHub last answered
+    var updatePopup by b(true); var updateChecked by l(0L)
 
     val animOff get() = anim == "off"
     val reduceMotion get() = anim == "reduce"

@@ -5,7 +5,7 @@ A map of the code for anyone changing it. For what the app does, see the [wiki](
 ## Ground rules
 
 - **Plain Android and Kotlin only.** No AndroidX, no third-party libraries, no WebView. Everything is drawn with standard Views and Canvas. That keeps the APK around 250 KB and startup instant.
-- **No internet permission, ever.** Web searches hand off to the browser. `scripts/check.sh` fails if the permission appears.
+- **Online for update checks only.** Frost has the internet permission so it can read its release list on GitHub (`Updates.kt`), and nothing else goes online: web searches hand off to the browser. `scripts/check.sh` fails if network code appears in any other file.
 - **Smooth first.** Nothing allocates in `onDraw` or per animation frame. Lint's `DrawAllocation` count must stay at 0.
 - **Settings and dialogs use the phone's own controls** (Switch, SeekBar, AlertDialog), so they match the system.
 - **Original artwork only.** Icon shapes, glyphs and wallpapers are drawn in code. No third-party assets or other platforms' product names in the app, docs or website.
@@ -23,6 +23,7 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 | `HomeEdit.kt` | Edit mode: jiggling icons and the Edit / Done bar |
 | `HomeDrag.kt` | Drag and drop: moving items, making folders, turning pages at the edge, pushing items onto the next page |
 | `HomeChrome.kt` | What HomeView draws but doesn't lay out: the wallpaper layer (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`), and the loading screen (`LoadingView`) |
+| `Updates.kt` | Checking GitHub for a newer release, and the update popup (Settings → Updates). The only code that goes online |
 | `Restart.kt` | Settings → Restart Frost, and the tiny helper activity that relaunches Frost from its own process |
 | `IconView.kt` | One item on the home screen: app icon, folder tile or hosted widget, with its name, badge, delete badge and resize handle |
 | `FolderView.kt` | An open folder: the panel, its pages, the name field in edit mode |

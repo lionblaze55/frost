@@ -22,7 +22,10 @@ if ! grep -q "^0 errors, 0 warnings" "$report" && ! grep -q "^No issues found" "
 if grep -q "DrawAllocation\]" "$report"; then echo "✗ objects allocated in onDraw (DrawAllocation in the lint report)"; fail=1; else echo "✓ no allocations in onDraw"; fi
 
 # Frost must never be able to go online
-if grep -q "android.permission.INTERNET" app/src/main/AndroidManifest.xml; then echo "✗ the INTERNET permission is in the manifest"; fail=1; else echo "✓ no internet permission"; fi
+# Frost only goes online to check GitHub for updates, and all of that lives in Updates.kt. Network code anywhere else
+# (URL connections, sockets, WebViews) fails the check, so going online stays in one file you can read in a minute.
+net=$(grep -lE "HttpURLConnection|openConnection|java\.net\.Socket|URL\(|WebView|okhttp" app/src/main/java -r | grep -v "/Updates.kt$" || true)
+if [ -n "$net" ]; then echo "✗ network code outside Updates.kt: $net"; fail=1; else echo "✓ only Updates.kt goes online"; fi
 
 # No AndroidX or other libraries: the app has no dependencies block on purpose
 if grep -qE "^\s*(implementation|api)\(" app/build.gradle.kts; then echo "✗ a library dependency was added to app/build.gradle.kts"; fail=1; else echo "✓ no library dependencies"; fi

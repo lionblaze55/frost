@@ -1,11 +1,16 @@
 # Privacy and permissions
 
-Frost has **no internet permission**. Android doesn't let an app without it connect to anything, so Frost can't send data anywhere, even by mistake. There are no ads, no analytics, no crash reporting and no account.
+There are no ads, no analytics, no crash reporting and no account.
+
+Frost goes online for one thing only: checking for new versions. It reads Frost's public list of releases on GitHub, the same page anyone can open in a browser, and sends nothing about you or your phone. It checks when Frost starts, at most every 6 hours. Turn off **Settings → Updates → Tell me about new versions** (or tap **Don't show again** on the update popup) and Frost never connects by itself; **Check for updates** in the same place still works when you tap it.
+
+All of Frost's network code is in one small file, `Updates.kt`, and the project's checks fail if network code appears anywhere else.
 
 ## Permissions Frost asks for
 
 | Permission | Why |
 |---|---|
+| Internet | Only to check GitHub for new versions (see above) |
 | See all installed apps | To list your apps on the home screen and in App Library. Every launcher needs this |
 | Request to delete apps | So **Delete App** can show Android's uninstall prompt. Android always asks you to confirm |
 | Vibrate | For haptic feedback. You can turn haptics off |
