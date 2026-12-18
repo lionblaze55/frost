@@ -22,7 +22,7 @@ apk="dist/Frost-$version.apk"
 expected=$(sed -nE 's/^ *FROST_CERT_SHA256: ([0-9a-f]+).*/\1/p' scripts/publish-apk.yml)
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
 signer=$(ls -d "$sdk"/build-tools/* | sort -V | tail -1)/apksigner
-got=$("$signer" verify --print-certs "$apk" | sed -nE 's/^Signer #1 certificate SHA-256 digest: ([0-9a-f]+)$/\1/p')
+got=$("$signer" verify --print-certs "$apk" | sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-f]+).*$/\1/p' | head -1)   # wording varies between apksigner versions
 [ "$got" = "$expected" ] || { echo "$apk isn't signed with Frost's key; not publishing it." >&2; exit 1; }
 
 # the commit on GitHub's main that this APK was built from (push main first)
