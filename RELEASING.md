@@ -25,11 +25,15 @@
    ```
 
    GitHub Pages republishes the website (from `docs/`) within a minute or two.
-6. **GitHub publishes the release by itself.** The push changed the version in `app/build.gradle.kts`, which starts the **Release** workflow (`.github/workflows/release.yml`). It builds the APK, signs it with Frost's key, checks the signature, then creates tag `v2.8.3` and release "Frost 2.8.3" with the changelog section as the notes and `Frost-2.8.3.apk` attached. Watch it under the repository's **Actions** tab; it takes a few minutes. If a run fails, fix the cause and use **Run workflow** on the Release page of the Actions tab to try again. It never makes the same release twice.
+6. **Publish it:** run `scripts/drop-release.sh`. It checks `dist/Frost-2.8.3.apk` is signed with Frost's key, then force-pushes it to the `apk-drop` branch along with its version and the `main` commit it was built from. The **Publish APK** workflow on that branch then creates tag `v2.8.3` and the release "Frost 2.8.3", with the changelog section as notes, the APK and its SHA-256. Watch it under the **Actions** tab; it takes about a minute. Running the script twice is harmless: a version that's already released is skipped.
 
-## Automatic releases: one-time setup
+## How publishing works
 
-The Release workflow signs with Frost's key, which it reads from three repository secrets. Add them once under **Settings → Secrets and variables → Actions → New repository secret**:
+There are two routes. Either way, the same version is never released twice.
+
+**From a signed build (how it's done now).** The APK is built and signed where the signing key lives, by `scripts/release.sh`, and `scripts/drop-release.sh` hands it to GitHub on the `apk-drop` branch. That branch holds only the latest drop: the APK, `version.txt`, `commit.txt` and the workflow itself (copied from `scripts/publish-apk.yml`). It's replaced each time, so it never grows. The workflow uses GitHub's own token to make the tag and release, so no secrets are needed. Before publishing, it checks the APK's signing certificate against Frost's known fingerprint and refuses anything signed with another key.
+
+**Fully on GitHub (optional).** If the signing key is stored in the repository's secrets, the **Release** workflow (`.github/workflows/release.yml`) builds, signs and publishes by itself whenever the version in `app/build.gradle.kts` changes on `main`, and step 6 isn't needed. Without the secrets it skips quietly with a note and leaves releasing to the drop. To set it up, add these under **Settings → Secrets and variables → Actions**:
 
 | Secret | Value |
 |---|---|
@@ -37,13 +41,11 @@ The Release workflow signs with Frost's key, which it reads from three repositor
 | `FROST_STORE_PASSWORD` | `storePassword` from `signing/signing.properties` |
 | `FROST_KEY_PASSWORD` | `keyPassword` from `signing/signing.properties` |
 
-GitHub keeps secrets encrypted and never shows them in logs, and the workflow deletes the key from the build machine when it's done. As a safety net it also compares the APK's certificate with Frost's known fingerprint (in the workflow file), and refuses to publish anything signed with another key.
-
-You can still publish by hand if you ever need to: Releases → Draft a new release → tag `v2.8.3` on `main` → title "Frost 2.8.3" → paste the changelog section → attach `dist/Frost-2.8.3.apk` → Publish. The workflow then sees the release exists and leaves it alone.
+GitHub keeps secrets encrypted and never shows them in logs, and the workflow deletes the key from the build machine when it's done.
 
 ## If something goes wrong
 
-- **The Release workflow says the signing secrets aren't set:** add them (see the setup above), then run it again from the Actions tab.
+- **The Publish APK run failed:** open it under the Actions tab. If it says the APK isn't signed with Frost's key, the APK in `dist/` was built with a different key: rebuild it with `scripts/release.sh`. Otherwise fix the cause and run `scripts/drop-release.sh` again.
 - **"The APK is unsigned":** `signing/signing.properties` is missing or wrong. See CONTRIBUTING.md.
 - **Users can't update:** the APK was signed with a different key. Rebuild with the release key. Never publish a differently-signed APK as an update.
 - **A bad release:** release a fixed version with a higher `versionCode`. Android won't install a lower `versionCode` over a higher one, so you can't roll back by re-publishing the old APK.

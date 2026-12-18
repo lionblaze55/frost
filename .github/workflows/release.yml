@@ -7,6 +7,9 @@
 #   4. creates tag v2.9.3 and release "Frost 2.9.3", with that version's CHANGELOG section as the notes and
 #      Frost-2.9.3.apk attached.
 #
+# This is the fully-on-GitHub route. Without the secrets below it skips quietly, and releases are published from
+# signed builds pushed to the apk-drop branch instead (scripts/drop-release.sh; see RELEASING.md).
+#
 # It needs three repository secrets (Settings → Secrets and variables → Actions); see RELEASING.md:
 #   FROST_KEYSTORE        the signing/frost.p12 file, base64-encoded
 #   FROST_STORE_PASSWORD  storePassword from signing/signing.properties
@@ -64,6 +67,7 @@ jobs:
           cat notes.md
 
       - name: Set up the signing key
+        id: key
         if: steps.v.outputs.skip == 'false'
         env:
           FROST_KEYSTORE: ${{ secrets.FROST_KEYSTORE }}
@@ -71,8 +75,11 @@ jobs:
           FROST_KEY_PASSWORD: ${{ secrets.FROST_KEY_PASSWORD }}
         run: |
           if [ -z "$FROST_KEYSTORE" ] || [ -z "$FROST_STORE_PASSWORD" ] || [ -z "$FROST_KEY_PASSWORD" ]; then
-            echo "::error::The signing secrets aren't set. Add FROST_KEYSTORE, FROST_STORE_PASSWORD and FROST_KEY_PASSWORD (see RELEASING.md), then run this workflow again from the Actions tab."
-            exit 1
+            # No signing key in the secrets: releases come from signed builds pushed to the apk-drop branch instead
+            # (scripts/drop-release.sh and the Publish APK workflow). Nothing to do here.
+            echo "::notice::No signing secrets, so this workflow leaves releasing to the apk-drop branch. See RELEASING.md."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           mkdir -p signing
           printf '%s' "$FROST_KEYSTORE" | base64 -d > signing/frost.p12
@@ -80,7 +87,7 @@ jobs:
             "$FROST_STORE_PASSWORD" "$FROST_KEY_PASSWORD" > signing/signing.properties
 
       - uses: actions/setup-java@v4
-        if: steps.v.outputs.skip == 'false'
+        if: steps.v.outputs.skip == 'false' && steps.key.outputs.skip != 'true'
         with:
           distribution: temurin
           java-version: 17
@@ -88,14 +95,14 @@ jobs:
       # downloads any platform it's missing. (android-actions/setup-android broke when the machines' SDK tools updated.)
 
       - name: Build and lint
-        if: steps.v.outputs.skip == 'false'
+        if: steps.v.outputs.skip == 'false' && steps.key.outputs.skip != 'true'
         run: |
           ./gradlew :app:assembleRelease :app:lintRelease --no-daemon
           grep -qE "^(No issues found|0 errors, 0 warnings)" app/build/reports/lint-results-release.txt \
             || { echo "::error::lint found problems"; cat app/build/reports/lint-results-release.txt; exit 1; }
 
       - name: Check the APK is signed with Frost's key
-        if: steps.v.outputs.skip == 'false'
+        if: steps.v.outputs.skip == 'false' && steps.key.outputs.skip != 'true'
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -1)
           [ -n "$apk" ] || { echo "::error::the release APK wasn't signed"; exit 1; }
@@ -109,7 +116,7 @@ jobs:
           sha256sum "Frost-${{ steps.v.outputs.version }}.apk"
 
       - name: Publish the release
-        if: steps.v.outputs.skip == 'false'
+        if: steps.v.outputs.skip == 'false' && steps.key.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

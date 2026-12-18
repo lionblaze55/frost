@@ -57,5 +57,5 @@ cat <<EOF
 
 Left to do (see RELEASING.md):
   git add -A && git commit -m "Frost $ver" && git push
-  GitHub then builds, signs and publishes release v$ver by itself (the Release workflow).
+  scripts/drop-release.sh     (publishes release v$ver on GitHub from this signed APK)
 EOF
