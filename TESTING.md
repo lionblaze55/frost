@@ -33,6 +33,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 ### Home screen and pages
 - [ ] Icons, names and the dock line up with the grid; nothing overlaps the status bar or the gesture bar.
 - [ ] Swiping past the first or last page pulls with resistance and springs back.
+- [ ] Flick to another page and tap the screen while it's still sliding: the page finishes its slide, and never stops halfway.
 - [ ] A fast fling turns exactly one page.
 - [ ] Page dots appear while paging and turn back into the Search button about a second after.
 - [ ] With Swipe right from Home set to Open an app, pulling right from the first page opens that app.
@@ -92,6 +93,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 - [ ] Switch between Frosted, Glass and Flat: the dock, folders, widgets, menus, search and App Library all change together.
 - [ ] Search fields are capsules in every material.
 - [ ] Light, dark and automatic themes all work; turning on the phone's dark mode switches Frost when set to automatic.
+- [ ] Use a portrait photo straight from the camera as the wallpaper: it's the right way up.
 - [ ] Change the wallpaper to a built-in one, then to a photo: the blur under the dock and folders follows it.
 - [ ] With blur turned off, nothing looks broken and paging is smooth.
 
@@ -99,6 +101,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 - [ ] Each icon shape and style applies to every icon, including in folders, App Library and search.
 - [ ] Choose an icon pack: mapped icons change; with Theme other apps on, the others match.
 - [ ] Change one app's icon from its menu; reset it.
+- [ ] Drag the tint slider back and forth quickly, then stop: every icon ends up the same tint, also after Restart Frost.
 - [ ] After changing icon settings, Restart Frost: icons come back with the new look (not a cached old one).
 
 ### Badges
@@ -116,6 +119,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 - [ ] Change the phone's language: app names switch to the new language.
 
 ### Backup, restore and reset
+- [ ] Back up now, change some settings that were still at their defaults, then Restore: they go back too.
 - [ ] Back up now, change things, then Restore: everything comes back, including wallpaper and icon settings.
 - [ ] Reset All Settings keeps the layout; Reset Home Screen Layout keeps the settings and can be undone from the Edit menu; Reset Icons and Names puts back the original icons and names.
 
@@ -123,7 +127,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 Easiest to test with an older version installed (an older APK from GitHub's releases page), since the newest one has nothing to offer.
 - [ ] With "Tell me about new versions" on, opening Frost shows the update popup with what changed in every newer version.
 - [ ] **Download** opens the new APK in the browser; installing it keeps your layout and settings.
-- [ ] **Later** closes it; it doesn't come back until the next check (6 hours or more later).
+- [ ] **Later** closes it; it doesn't come back until the next check (a day or more later).
 - [ ] **Don't show again** turns the setting off, and the popup stops appearing, even after Restart Frost.
 - [ ] Settings → Updates → **Check for updates** still works with the setting off, and says "up to date" on the newest version.
 - [ ] With no connection, Check for updates says it couldn't reach GitHub, and nothing else breaks.

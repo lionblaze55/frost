@@ -186,6 +186,8 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         // one more frame, so the icons that just arrived are drawn underneath before the loading screen fades
         postOnAnimation { if (loading != null && !icons.busy) reveal() }
     }
+    /** at startup and on coming back to the home screen, once it has settled; does nothing unless a check is due */
+    fun checkForUpdates() { postDelayed({ if (act.isResumedNow && !isLoading) Updates.checkIfDue(act, prefs) }, 1500) }
     private fun reveal() {
         val l = loading ?: return
         loading = null
@@ -196,7 +198,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         if (introAfterLoad) { introAfterLoad = false; returnAnimation() }
         // App Library's icons aren't needed yet: draw them now in the background, so its list never pops in either
         postDelayed({ libPage?.prefetchIcons(); icons.trimDisk() }, 400)
-        postDelayed({ Updates.checkOnLaunch(act, prefs) }, 1500)   // after the home screen has settled
+        checkForUpdates()
     }
 
     /**

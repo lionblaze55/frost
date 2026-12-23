@@ -21,7 +21,9 @@ object Backup {
     private const val JOB_ID = 4242
     private const val PREFIX = "Frost backup "
     /** settings that describe this phone, not the user's setup: never exported or restored */
-    private val LOCAL = setOf("backupTree", "lastBackup", "askedDefault")
+    private val LOCAL = setOf("backupTree", "lastBackup", "askedDefault", "updateChecked")
+    /** kept as they are when a backup doesn't mention them, so restoring never quietly turns backups off or update popups on */
+    private val KEEP = setOf("backupEvery", "backupKeep", "updatePopup")
 
     private val FLOATS = setOf("iconScale", "blurAmt", "tintAmt", "bgBlur", "bgDim", "animSpeed")
 
@@ -46,6 +48,9 @@ object Backup {
         o.optJSONObject("settings")?.let { s ->
             val types = o.optJSONObject("types")
             val e = fa.prefs.sp.edit()
+            // a backup only holds settings that were changed from their defaults: anything it doesn't mention goes back
+            // to its default, or changes made since the backup would survive the restore
+            fa.prefs.sp.all.keys.filter { it !in LOCAL && it !in KEEP }.forEach { e.remove(it) }
             s.keys().forEach { k ->
                 if (k in LOCAL) return@forEach
                 val v = s.get(k)
@@ -58,7 +63,7 @@ object Backup {
             fa.prefs.migrate()
         }
         fa.prefs.dropCaches(); fa.icons.invalidate()
-        for (k in listOf("cols", "wallType", "iconStyle")) fa.prefs.changed(k)
+        for (k in listOf("cols", "wallType", "iconStyle", "iconPack", "labelOverrides")) fa.prefs.changed(k)
         return true
     }
 

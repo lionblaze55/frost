@@ -71,8 +71,12 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
             }
         }
     }
+    /** copies the chosen photo into Frost's own storage; call it off the main thread */
     fun savePhoto(uri: Uri): Boolean = try {
-        ctx.contentResolver.openInputStream(uri)?.use { inp -> photoFile.outputStream().use { inp.copyTo(it) } }; true
+        // copied in full, then renamed, so a failed copy never damages the photo in use
+        val tmp = File(photoFile.path + ".tmp")
+        val input = ctx.contentResolver.openInputStream(uri)
+        input != null && run { input.use { i -> tmp.outputStream().use { i.copyTo(it) } }; tmp.renameTo(photoFile) }
     } catch (e: Exception) { false }
 
     private val shaderMatrix = Matrix()
@@ -102,7 +106,7 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
     // later starts decode a screen-sized image instead. A new photo or screen size makes a new one and drops the old.
     private fun photoAtScreenSize(w: Int, h: Int): Bitmap? {
         if (!photoFile.exists()) return null
-        val name = "wall-$w-$h-${photoFile.lastModified()}-${photoFile.length()}.jpg"
+        val name = "wall-r-$w-$h-${photoFile.lastModified()}-${photoFile.length()}.jpg"
         val cached = File(ctx.cacheDir, name)
         if (cached.exists()) {
             val b = BitmapFactory.decodeFile(cached.path)
@@ -120,13 +124,29 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
     private fun decodeCover(f: File, w: Int, h: Int): Bitmap? {
         if (!f.exists()) return null
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
-        var ss = 1; while (o.outWidth / (ss * 2) >= w && o.outHeight / (ss * 2) >= h) ss *= 2
-        val src = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = ss }) ?: return null
+        var ss = 1; while (minOf(o.outWidth, o.outHeight) / (ss * 2) >= w && maxOf(o.outWidth, o.outHeight) / (ss * 2) >= h) ss *= 2
+        var src = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = ss }) ?: return null
+        val deg = if (o.outMimeType == "image/jpeg") exifRotation(f) else 0   // other formats are turned while decoding
+        if (deg != 0) {
+            val turned = Bitmap.createBitmap(src, 0, 0, src.width, src.height, Matrix().apply { postRotate(deg.toFloat()) }, true)
+            src.recycle(); src = turned
+        }
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val k = max(w.toFloat() / src.width, h.toFloat() / src.height); val dw = src.width * k; val dh = src.height * k
         Canvas(out).drawBitmap(src, null, RectF((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
         src.recycle(); return out
     }
+
+    /** cameras save portrait photos sideways with a note saying how far to turn them; this reads the note */
+    @android.annotation.SuppressLint("ExifInterface")   // lint prefers the AndroidX copy; Frost uses no libraries
+    private fun exifRotation(f: File): Int = try {
+        when (android.media.ExifInterface(f.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+            android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90
+            android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180
+            android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270
+            else -> 0
+        }
+    } catch (_: Exception) { 0 }
 
     fun generate(id: Int, w: Int, h: Int): Bitmap {
         val P = palettes[id.coerceIn(0, palettes.size - 1)]; val R = Random(id + 7)
@@ -155,7 +175,6 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
         val soft = boxBlur(sm, (smW / 14).coerceAtLeast(2), 3); sm.recycle()
         c.drawBitmap(soft, null, RectF(-w * .05f, -h * .05f, w * 1.05f, h * 1.05f), Paint(Paint.FILTER_BITMAP_FLAG))
         soft.recycle()
-        light = P.light
         return out
     }
 

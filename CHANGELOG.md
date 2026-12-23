@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.11.1
+Fixes from a full review of the code:
+- Touching the screen while a page was still sliding could leave the home screen stuck between two pages. The page now finishes its slide.
+- Dragging a tint slider or changing icon settings quickly could save some icons with the wrong look, and they stayed wrong after a restart.
+- Portrait photos from the camera could show up sideways as wallpaper.
+- Restoring a backup now also resets settings that were at their defaults when the backup was made, and brings back custom app names straight away.
+- Update checks now happen once a day while you use Frost, not only when it starts, which for a home screen can be weeks apart. Reset All Settings no longer turns the update popup back on.
+- Leaving Settings while Check for updates was still waiting could crash Frost.
+- Taps during the loading screen could open apps hidden behind it.
+- Undoing a home screen layout reset took two taps on Undo. It now takes one.
+- An app's long-press shortcuts update as soon as the app changes them.
+- An icon could stay dimmed if the screen turned off while you were pressing it.
+- Built-in apps' icons refresh after a system update.
+- Choosing a wallpaper photo no longer freezes Settings while it copies, and a failed copy can't damage the current photo.
+- Search finds the Updates, Backup & Restore and Notification Badges settings pages.
+
 ## 2.11
 - **Update checks.** When a new version of Frost is out, a popup tells you what's changed since yours. **Download** opens the new APK in your browser; open it and Frost updates in place, keeping your layout. **Later** closes it, and **Don't show again** turns the popup off for good.
 - New **Settings → Updates**: check for updates by hand, see when Frost last checked, and turn the popup on or off.

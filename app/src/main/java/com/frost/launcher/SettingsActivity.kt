@@ -387,7 +387,7 @@ class SettingsActivity : Activity() {
                         p.clearIconOverrides(); p.clearLabelOverrides(); toast("Icons and names reset"); render() } },
                 Row.Button("Reset Home Screen Layout", red = true) {
                     confirm("Reset Home Screen layout?", "Apps go back to the default arrangement and folders are removed. Your apps, icons, names and settings stay.", "Reset") {
-                        fa.model.snapshot(); fa.model.reset(); p.changed("cols"); toast("Home Screen layout reset") } },
+                        fa.model.reset(); p.changed("cols"); toast("Home Screen layout reset") } },
                 Row.Button("Reset All Settings", red = true) {
                     confirm("Reset all settings?", "Every Frost setting goes back to its default. Your layout, custom icons, names and backup folder stay.", "Reset") {
                         p.resetSettings(); Backup.schedule(this); fa.icons.invalidate(); for (k in listOf("cols", "wallType", "iconStyle", "labelOverrides")) p.changed(k); recreate() } }),
@@ -405,10 +405,7 @@ class SettingsActivity : Activity() {
         p.sp.edit().clear().commit(); p.dropCaches()
         filesDir.listFiles()?.forEach { it.deleteRecursively() }
         cacheDir.listFiles()?.forEach { it.deleteRecursively() }
-        // restart cleanly: the system brings the Home app straight back
-        startActivity(Intent(this, LauncherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        finishAffinity()
-        Runtime.getRuntime().exit(0)
+        Restart.relaunch(this)
     }
     /** Settings → Updates. The checking itself is in Updates.kt */
     private fun updates() = Page("Updates", listOf(
@@ -417,14 +414,14 @@ class SettingsActivity : Activity() {
             Row.Button("Check for updates") {
                 toast("Checking…")
                 Updates.check(p) { r ->
-                    when {
+                    if (!isFinishing && !isDestroyed) when {
                         r == null -> toast("Couldn't reach GitHub. Check your connection and try again.")
                         r.newest == null -> { toast("Frost is up to date."); render() }
                         else -> { Updates.offer(this, p, r) { render() }; render() }
                     }
                 }
             })),
-        Section(null, listOf(Row.Toggle("Tell me about new versions", "Checks when Frost starts, at most every 6 hours", { p.updatePopup }) { p.updatePopup = it }),
+        Section(null, listOf(Row.Toggle("Tell me about new versions", "Checks once a day when you're on the home screen", { p.updatePopup }) { p.updatePopup = it }),
             "Checking for updates is the only thing Frost goes online for. It reads Frost's public release list on GitHub and sends nothing about you. Turn this off and Frost never connects by itself; Check for updates above still works."),
         Section(null, listOf(Row.Button("All releases on GitHub") { start(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/lionblaze55/frost/releases"))) })),
     ))
@@ -449,7 +446,7 @@ class SettingsActivity : Activity() {
         val uri = data?.data ?: return
         if (rs != RESULT_OK) return
         when (rq) {
-            pickImage -> if (fa.walls.savePhoto(uri)) { p.wallType = "photo"; p.changed("wallType"); render() } else toast("Couldn’t open that image")
+            pickImage -> inBackground({ fa.walls.savePhoto(uri) }) { ok -> if (ok) { p.wallType = "photo"; render() } else toast("Couldn’t open that image") }
             pickBackup -> confirmRestore { inBackground({ Backup.read(this, uri) }) { o -> applyRestore(o) } }
             pickTree -> {
                 try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (_: Exception) {}

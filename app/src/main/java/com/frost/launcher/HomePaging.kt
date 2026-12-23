@@ -65,22 +65,25 @@ class HomePaging(private val home: HomeView) {
 
     /** springs to track page [target]; [velocity] (px/s) carries a fling into the spring. [settled] runs on arrival */
     fun goPage(target: Int, velocity: Float = 0f, instant: Boolean = false) {
-        val t = target.coerceIn(0, home.pageCount - 1); val prev = cur; cur = t
+        val t = target.coerceIn(0, home.pageCount - 1); cur = t
         pager.stiffness = if (Motion.reduce) 420f else 330f; pager.dampingRatio = if (Motion.reduce) 1.15f else 1f
-        if (instant) { pager.stop(); setPos(t.toFloat()); settled(prev); return }
-        pager.start(pos * home.width, (t * home.width).toFloat(), velocity) { settled(prev) }
+        if (instant) { pager.stop(); setPos(t.toFloat()); settled(); return }
+        pager.start(pos * home.width, (t * home.width).toFloat(), velocity) { settled() }
     }
     /** stops a page spring where it is (a finger went down mid-flight) */
     fun stop() = pager.stop()
+    /** the finger lifted without paging: if its touch stopped a page mid-slide, let the page finish */
+    fun finishStopped() { if (!pager.running && pos != cur.toFloat()) goPage(cur) }
 
     // The page dots stand in for the Search button while paging, and turn back a second after paging stops.
     private val dotsOff = Runnable { if (!home.touch.isPaging) home.ind.paging(false) }
     fun dotsOn() { home.main.removeCallbacks(dotsOff); home.ind.paging(true) }
 
+    private var libShown = false   // App Library is the page we last settled on
     /** a page change finished: tell App Library it was shown or left, and turn the dots back into the Search button */
-    private fun settled(prev: Int) {
-        if (cur == home.libIdx && prev != cur) home.libPage?.onShow()
-        if (prev == home.libIdx && cur != home.libIdx) home.libPage?.onHide()
+    private fun settled() {
+        val onLib = cur == home.libIdx
+        if (onLib != libShown) { libShown = onLib; if (onLib) home.libPage?.onShow() else home.libPage?.onHide() }
         home.main.removeCallbacks(dotsOff); home.main.postDelayed(dotsOff, 1000)
         if (home.drag == null) home.sweepDragLayer()
     }

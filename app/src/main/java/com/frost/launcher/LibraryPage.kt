@@ -123,9 +123,9 @@ class LibraryPage(private val home: HomeView) : FrameLayout(home.context) {
         if (dirty) rebuild()
         if (home.prefs.libKeyboard) focusSearch()
     }
-    /** swiped away: put the keyboard away and start fresh next time */
     /** an app was opened (or Frost was covered): start clean when the user comes back */
     fun onPaused() { if (inSearch || edit.hasFocus()) endSearch(); if (hiddenOpen) { hiddenOpen = false; fill() } }
+    /** swiped away: put the keyboard away and start fresh next time */
     fun onHide() { if (hiddenOpen) { hiddenOpen = false; dirty = true }; if (inSearch) endSearch() else hideKeyboard() }
 
     fun focusSearch() {

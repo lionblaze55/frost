@@ -2,7 +2,7 @@
 
 There are no ads, no analytics, no crash reporting and no account.
 
-Frost goes online for one thing only: checking for new versions. It reads Frost's public list of releases on GitHub, the same page anyone can open in a browser, and sends nothing about you or your phone. It checks when Frost starts, at most every 6 hours. Turn off **Settings → Updates → Tell me about new versions** (or tap **Don't show again** on the update popup) and Frost never connects by itself; **Check for updates** in the same place still works when you tap it.
+Frost goes online for one thing only: checking for new versions. It reads Frost's public list of releases on GitHub, the same page anyone can open in a browser, and sends nothing about you or your phone. It checks at most once a day, while you're on the home screen. Turn off **Settings → Updates → Tell me about new versions** (or tap **Don't show again** on the update popup) and Frost never connects by itself; **Check for updates** in the same place still works when you tap it.
 
 All of Frost's network code is in one small file, `Updates.kt`, and the project's checks fail if network code appears anywhere else.
 

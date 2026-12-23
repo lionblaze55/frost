@@ -46,7 +46,6 @@ class Geo(val w: Int, val h: Int, val dp: Float, val top: Int, val bottom: Int, 
         dockX = ((if (compact) 8 else 11) * dp).roundToInt(); dockW = w - 2 * dockX
         dockR = min(dh * .37f, 38 * dp)
     }
-    /** top-left of the icon in cell (r, c) */
     /** top-left of grid cell (c, r) */
     fun cell(c: Int, r: Int): Pair<Float, Float> = (mx + c * pitchX) to (gridTop + r * pitchY)
     /** a widget spanning w×h cells covers exactly the icons it replaces */

@@ -58,8 +58,10 @@ object Shapes {
     }
 }
 
-/** A finished icon: [clear] when drawn in the Clear style (needs the frosted backing), [shaped] when cut to the shape. */
-/** [placeholder]: a grey stand-in because Android didn't hand over the real icon; never kept on disk */
+/**
+ * A finished icon: [clear] when drawn in the Clear style (needs the frosted backing), [shaped] when cut to the shape.
+ * [placeholder] is a grey stand-in because Android didn't hand over the real icon; it's never kept on disk.
+ */
 class IconBmp(val bmp: Bitmap, val clear: Boolean, val shaped: Boolean, val placeholder: Boolean = false)
 
 /** Builds icon bitmaps in the chosen style, off the main thread, and caches them. */
@@ -82,6 +84,7 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
         packTag(prefs.iconPack), prefs.packShape, prefs.packUnthemed,
         ctx.resources.displayMetrics.densityDpi,
         ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK,   // some apps ship night-mode icons
+        Build.VERSION.INCREMENTAL,   // a system update can redraw built-in apps' icons without changing their version
     ).joinToString("|")
     // Reading all that for every icon would be wasteful, so it's worked out once and reused until any setting changes
     // (prefs.generation moves on) or invalidate() is called (dark mode, density or language changed).
@@ -131,7 +134,8 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
             val r = try { obtain(app, size, k, looks) } catch (e: Throwable) { null }
             main.post {
                 val list = pending.remove(k) ?: return@post
-                if (r != null) { cache.put(k, r); list.forEach { it(r) } }
+                // a setting changed while this was being drawn: show it for now, but don't remember it (see obtain)
+                if (r != null) { if (looks == looks()) cache.put(k, r); list.forEach { it(r) } }
                 if (pending.isEmpty()) onIdle?.invoke()
             }
         }
@@ -153,7 +157,12 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
         for (t in larger) cache.get(key(app, t, looks))?.let { return IconBmp(scaleDown(it.bmp, size), it.clear, it.shaped) }
         val file = fileHash(k)
         fromDisk(file)?.let { return it }
-        return render(app, size).also { if (!it.placeholder) toDisk(file, it) }
+        val r = render(app, size)
+        // render() reads the settings as they are now. If one changed since the request (dragging a tint slider, say),
+        // this picture belongs to a different key, and saving it under this one would show the wrong icon for good.
+        val stillRight = key(app, size, looksKey()) == k
+        if (stillRight && !r.placeholder) toDisk(file, r)
+        return r
     }
     /**
      * A copy of [src] (always larger) at size [s]. One big smooth step would skip pixels and look rough, so it halves
@@ -197,6 +206,7 @@ class Icons(private val ctx: Context, private val prefs: Prefs) {
     private fun toDisk(h: String, r: IconBmp) {
         try {
             val name = "$h.${if (r.clear) 1 else 0}${if (r.shaped) 1 else 0}.png"
+            diskDir.mkdirs()   // Android may have cleared the cache folder while Frost was running
             val t = java.io.File(diskDir, "$name.tmp")
             t.outputStream().use { r.bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             if (t.renameTo(java.io.File(diskDir, name))) synchronized(diskDir) { index()[h] = name }

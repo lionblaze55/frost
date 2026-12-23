@@ -56,7 +56,7 @@ class AppRepo(private val ctx: Context) {
         override fun onPackageChanged(packageName: String, user: UserHandle) = changed()
         override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = changed()
         override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = changed()
-        override fun onShortcutsChanged(packageName: String, shortcuts: MutableList<ShortcutInfo>, user: UserHandle) { shortcutCache.remove(packageName) }
+        override fun onShortcutsChanged(packageName: String, shortcuts: MutableList<ShortcutInfo>, user: UserHandle) { shortcutCache.keys.removeAll { it.startsWith("$packageName/") } }
     }
     private var pending = false
     private fun changed() {
@@ -155,11 +155,11 @@ class AppRepo(private val ctx: Context) {
         try { ctx.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:" + app.pkg)).putExtra(Intent.EXTRA_USER, app.user).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
     }
 
-    private val shortcutCache = HashMap<String, List<ShortcutInfo>>()
+    private val shortcutCache = HashMap<String, List<ShortcutInfo>>()   // by App.key
     fun hasShortcutAccess(): Boolean = try { la.hasShortcutHostPermission() } catch (e: Exception) { false }
     fun shortcuts(app: App): List<ShortcutInfo> {
         if (!hasShortcutAccess()) return emptyList()
-        return shortcutCache.getOrPut(app.pkg + app.user.hashCode()) {
+        return shortcutCache.getOrPut(app.key) {
             try {
                 val q = LauncherApps.ShortcutQuery().setPackage(app.pkg).setActivity(app.component)
                     .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
