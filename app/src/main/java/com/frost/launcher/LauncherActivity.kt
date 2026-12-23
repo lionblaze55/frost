@@ -238,6 +238,7 @@ class LauncherActivity : Activity() {
         if (fa.repo.changedSinceLoad()) { fa.repo.load(); repoListener() }   // an install/uninstall the callbacks missed
         Backup.runIfOverdue(fa)
         if (introPending) { introPending = false; home.playIntro() } else home.onResumed(away)
+        home.checkForUpdates()
         reconfiguring?.let { w -> reconfiguring = null; home.post { fa.widgets.refresh(w.widgetId); home.rebuild() } }
         if (awaitingConfig) {
             awaitingConfig = false

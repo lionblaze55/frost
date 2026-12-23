@@ -210,6 +210,7 @@ class Model(private val ctx: Context, private val prefs: Prefs, private val repo
     /** reconcile with installed apps: drop uninstalled, add newly installed */
     fun sync(): Boolean {
         val apps = repo.apps; var changed = false
+        if (apps.isEmpty()) return false   // Android failed to list apps (there's always at least Frost): keep the layout
         fun clean(list: MutableList<Item>) {
             val it = list.listIterator()
             while (it.hasNext()) when (val x = it.next()) {

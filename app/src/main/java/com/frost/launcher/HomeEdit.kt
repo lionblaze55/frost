@@ -68,7 +68,7 @@ class HomeEdit(private val home: HomeView) {
         if (!editing) return
         editing = false
         if (home.drag == null) home.sweepDragLayer()
-        jiggle?.cancel(); jiggle = null
+        jiggle?.cancel(); jiggle = null; phases.clear()
         // settle the visible icons back upright instead of snapping
         val settle = if (Motion.off) emptySet() else visibleIcons().toHashSet()
         home.views.values.forEach {

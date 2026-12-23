@@ -143,6 +143,7 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
     fun pull(d: Float) = set((d / dp(150f)).coerceIn(0f, 1f))
     fun pullEnd(d: Float, v: Float) { if (p > .33f || v > dp(350f)) openFull(true) else close() }
     fun openFull(focus: Boolean) {
+        anim?.cancel()   // a close still running hides the view as it ends, so end it before checking
         if (visibility != VISIBLE) { input.setText(""); results(""); visibility = VISIBLE; relayout(); set(0f) }
         animTo(1f)
         if (focus) { input.requestFocus(); input.post { imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT) } }
@@ -252,7 +253,8 @@ class SearchView(private val home: HomeView) : FrameLayout(home.context) {
 
 /** Settings pages search can jump to: Frost's own pages, Android's settings screens, and the web search engines. */
 object SettingsLinks {
-    val frost = listOf("Frost Settings" to null, "Home Screen & Icons" to "icons", "Blur & Materials" to "blur", "Animations" to "anim", "Search & Gestures" to "search", "Wallpaper" to "wallpaper", "Hidden Apps" to "hidden")
+    val frost = listOf("Frost Settings" to null, "Home Screen & Icons" to "icons", "Blur & Materials" to "blur", "Animations" to "anim", "Search & Gestures" to "search", "Wallpaper" to "wallpaper", "Hidden Apps" to "hidden",
+        "Notification Badges" to "badges", "Backup & Restore" to "backup", "Updates" to "updates")
     val system = listOf(
         Triple("Wi-Fi", "android.settings.WIFI_SETTINGS", "wifi wlan internet"), Triple("Bluetooth", "android.settings.BLUETOOTH_SETTINGS", "bt"),
         Triple("Mobile Network", "android.settings.DATA_ROAMING_SETTINGS", "cellular sim data"), Triple("Airplane Mode", "android.settings.AIRPLANE_MODE_SETTINGS", "flight"),

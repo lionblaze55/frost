@@ -85,7 +85,7 @@ class Prefs(ctx: Context) {
     /** every setting back to default; layout lives in a file, and these personal choices are kept */
     @android.annotation.SuppressLint("ApplySharedPref")   // the caller recreates the activity right after
     fun resetSettings() {
-        val keep = setOf("iconOverrides", "labelOverrides", "backupTree", "backupEvery", "backupKeep", "lastBackup", "askedDefault")
+        val keep = setOf("iconOverrides", "labelOverrides", "backupTree", "backupEvery", "backupKeep", "lastBackup", "askedDefault", "updatePopup", "updateChecked")
         val e = sp.edit(); sp.all.keys.filter { it !in keep }.forEach { e.remove(it) }; e.commit(); dropCaches()
     }
     /** forget everything held in memory; call after writing to [sp] directly (restore, reset, erase) */

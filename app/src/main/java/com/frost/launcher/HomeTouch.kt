@@ -54,7 +54,7 @@ class HomeTouch(private val home: HomeView) {
     val isPaging get() = t?.mode == Mode.PAGE
 
     /** forget the gesture in progress without finishing it (Frost went to the background) */
-    fun cancel() { main.removeCallbacks(lpRun); t = null }
+    fun cancel() { clearPress(); t = null; home.paging.finishStopped() }
 
     // ---------------------------------------------------------------- who gets the gesture
     private var widgetTouch = false
@@ -71,6 +71,7 @@ class HomeTouch(private val home: HomeView) {
      *    keeps watching: a horizontal swipe is taken back for paging, and a long press opens the widget's menu.
      */
     fun intercept(ev: MotionEvent): Boolean {
+        if (home.isLoading) return true   // the loading screen is up: onTouch swallows it
         if (home.modalOpen()) return false
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             widgetTouch = false
@@ -105,6 +106,7 @@ class HomeTouch(private val home: HomeView) {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     clearPress(); val stolen = g?.mode == Mode.MENU
                     t = null; widgetTouch = false; vt?.recycle(); vt = null
+                    home.paging.finishStopped()
                     return stolen
                 }
             }
@@ -113,6 +115,7 @@ class HomeTouch(private val home: HomeView) {
         if (interceptLib && ev.actionMasked == MotionEvent.ACTION_MOVE) {
             val dx = ev.x - interceptX; val dy = ev.y - interceptY
             if (abs(dx) > slop && abs(dx) > abs(dy) * 1.1f) {
+                home.paging.stop()
                 t = Touch(interceptX, interceptY, SystemClock.uptimeMillis(), TouchTarget.Empty).also { it.mode = Mode.PAGE; it.p0 = home.pos }
                 vt?.recycle(); vt = VelocityTracker.obtain(); home.paging.dotsOn()
                 return true
@@ -130,6 +133,7 @@ class HomeTouch(private val home: HomeView) {
     }
 
     fun onTouch(ev: MotionEvent): Boolean {
+        if (home.isLoading) return true
         if (vt == null) vt = VelocityTracker.obtain()
         vt?.addMovement(ev)
         when (ev.actionMasked) {
@@ -231,6 +235,7 @@ class HomeTouch(private val home: HomeView) {
             Mode.NONE -> if (!cancel) tap(g)
             else -> {}
         }
+        if (g.mode != Mode.PAGE) home.paging.finishStopped()
     }
 
     /** held still long enough: an item opens its menu (or starts dragging in edit mode); empty space enters edit mode */

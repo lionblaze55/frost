@@ -24,6 +24,11 @@ object Restart {
         val fa = a.application as FrostApp
         fa.model.save()
         fa.prefs.sp.edit().commit()   // waits until every pending settings write is on disk
+        relaunch(a)
+    }
+
+    /** closes Frost and opens it fresh without saving anything first (Erase Frost uses this directly) */
+    fun relaunch(a: Activity) {
         a.startActivity(Intent(a, RestartActivity::class.java).putExtra("pid", Process.myPid()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         a.finishAffinity()
         Runtime.getRuntime().exit(0)
