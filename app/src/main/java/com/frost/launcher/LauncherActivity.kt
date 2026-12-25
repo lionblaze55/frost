@@ -88,6 +88,7 @@ class LauncherActivity : Activity() {
         // to clear the window before each frame, and skips that for a solid background. Without this line, the system
         // wallpaper shows every old frame smeared behind the new one. It must come before setContentView.
         window.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         fa.widgets.dropViews()   // widget views belong to an activity: a new activity makes new ones
         introPending = true
         home = HomeView(this)
@@ -206,6 +207,25 @@ class LauncherActivity : Activity() {
             listOf(Dialogs.Btn("Not Now"), Dialogs.Btn("Choose") { startSafely(Intent("android.settings.HOME_SETTINGS")) }))
     }
 
+    /**
+     * The one-time popup asking for permission to blur the wallpaper; true if it was shown. It waits until the "make
+     * Frost your home screen" question is out of the way, and stays quiet when there would be nothing to blur.
+     * [Prefs.wallAsk] remembers that it's done.
+     */
+    fun offerBlur(): Boolean {
+        val p = fa.prefs
+        if (p.wallAsk == "done" || !p.frostOn || !home.hasWindowFocus() || (!isDefaultHome() && !p.askedDefault)) return false
+        if (fa.walls.canRead) { p.wallAsk = "done"; return false }
+        if (fa.walls.isLive) return false
+        val moved = if (p.wallAsk == "moved") "Frost now uses your phone’s own wallpaper instead of having its own. " else ""
+        val perm = if (Build.VERSION.SDK_INT >= 33) "Android calls this permission “All files access”, and has nothing smaller that works."
+            else "Android asks for storage access for this."
+        p.wallAsk = "done"
+        Dialogs.alert(home, "Blur Your Wallpaper?", moved + "To give the dock, folders and menus their frosted look, Frost has to read your wallpaper. $perm Frost uses it for the wallpaper and nothing else.\n\nWithout it you get a plain tint. You can change this later in Settings → Wallpaper.",
+            listOf(Dialogs.Btn("Not Now"), Dialogs.Btn("Allow") { fa.walls.askToRead(this) }))
+        return true
+    }
+
     // settings arrive in bursts (a slider sends dozens of values a second): gather them and apply once
     private val pendingKeys = LinkedHashSet<String>()
     private val flushPrefs = Runnable { val ks = pendingKeys.toList(); pendingKeys.clear(); applyPrefs(ks) }
@@ -217,9 +237,9 @@ class LauncherActivity : Activity() {
     private fun applyPrefs(keys: List<String>) {
         val iconKeys = setOf("iconStyle", "shape", "wrapLegacy", "tintHue", "tintSat", "tintLight", "theme")
         val packKeys = setOf("iconPack", "packShape", "packUnthemed")
-        val wallKeys = setOf("wallType", "wallId", "blurAmt", "material")
+        val wallKeys = setOf("blurAmt", "material")
         val layoutKeys = setOf("today", "todaySearch", "library", "showDock", "dockCount", "labels", "large", "iconScale", "searchPill", "pageDots",
-            "blur", "bDock", "bFolders", "bLibrary", "badges", "badgeDot", "dimWall", "iconOverrides", "labelOverrides")
+            "blur", "bDock", "bFolders", "bLibrary", "badges", "badgeDot", "iconOverrides", "labelOverrides")
         if ("labelOverrides" in keys) fa.repo.apps.values.forEach { it.custom = fa.prefs.labelOverride(it.key) }
         var any = false
         if (keys.any { it in packKeys }) IconPacks.forget()
@@ -239,10 +259,11 @@ class LauncherActivity : Activity() {
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         if (night != home.pal.dark && fa.prefs.theme == "auto") { fa.icons.invalidate(); home.rebuild() }
         home.sweepDragLayer()
+        home.refreshWallpaper()
         if (fa.repo.changedSinceLoad()) { fa.repo.load(); repoListener() }   // an install/uninstall the callbacks missed
         Backup.runIfOverdue(fa)
         if (introPending) { introPending = false; home.playIntro() } else home.onResumed(away)
-        home.checkForUpdates()
+        home.showPopups()
         reconfiguring?.let { w -> reconfiguring = null; home.post { fa.widgets.refresh(w.widgetId); home.rebuild() } }
         if (awaitingConfig) {
             awaitingConfig = false
@@ -272,7 +293,6 @@ class LauncherActivity : Activity() {
     fun startSafely(i: Intent) { try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { Dialogs.toast(home, "Not available on this phone") } }
     /** the home screen is ready: drop the window's black starting background, so the system wallpaper can show through */
     fun loaded() { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)) }
-    fun setShowSystemWallpaper(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) }
     fun lightBars(light: Boolean) {
         if (Build.VERSION.SDK_INT >= 30) window.insetsController?.setSystemBarsAppearance(if (light) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS else 0,
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)

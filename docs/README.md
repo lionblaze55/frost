@@ -9,7 +9,7 @@ This folder is the website, served by GitHub Pages at https://lionblaze55.github
 | `index.html` | The page: text and structure only |
 | `assets/site.css` | All styles, in page order |
 | `assets/site.js` | Draws the phone screens and fills the screens carousel and feature list |
-| `assets/wallpaper.jpg` | Frost's default Aurora wallpaper, used behind the phone drawings |
+| `assets/wallpaper.jpg` | An example wallpaper, used behind the phone drawings |
 | `assets/icon-64.png` | Frost's icon (browser tab, header, footer) |
 | `assets/og.jpg` | The 1200×630 picture shown when the link is shared (Reddit, Discord, messages) |
 | `assets/fonts/` | Manrope, served from here so the site never contacts another server (SIL Open Font License, see `OFL.txt`) |

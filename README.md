@@ -1,4 +1,4 @@
-# Frost Launcher 2.11.2
+# Frost Launcher 2.12
 
 Frost is a free, open-source home screen for Android with a soft, frosted look. You get a tidy icon grid, a floating dock, folders that zoom open, real widgets and smooth, springy animations. It's written in Kotlin from scratch, with no AndroidX and no WebView. It has no ads and no analytics. The only thing it goes online for is checking GitHub for new versions, and you can turn that off in Settings → Updates.
 
@@ -46,13 +46,13 @@ The website lives in [`docs/`](docs/), and GitHub Pages serves it from there. It
 - New and uninstalled apps show up the moment you come back to Frost, even if Android's notice about the change got lost.
 - Updating from the old 1.x version works because it's the same app and signing key. 2.0 can't read 1.x's saved layout, though, so your home screen starts fresh.
 - Frost tells you when a new version is out, with what's changed. Tap **Download**, open the APK, and it updates in place. **Don't show again** turns the popup off; you can still check from Settings → Updates.
-- Android 13 and up won't let apps read your system wallpaper. If you use it, frosted surfaces get a plain tint instead of blur. Frost's built-in wallpapers and your own photos get the full blur.
+- Frost shows your phone's own wallpaper. To blur it, Frost needs a permission: "All files access" on Android 13 and up, storage access before that. It's optional and only used for the wallpaper. Without it, frosted surfaces get a plain tint. Live wallpapers can't be blurred.
 
 See [CHANGELOG.md](CHANGELOG.md) for what's changed in each version.
 
 ## License
 
-GPL-3.0-or-later. All of Frost's icon shapes, glyphs and wallpapers are original.
+GPL-3.0-or-later. All of Frost's icon shapes and glyphs are original.
 
 ## Support
 

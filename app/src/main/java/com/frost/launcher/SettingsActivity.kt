@@ -36,7 +36,7 @@ class SettingsActivity : Activity() {
     private val p get() = fa.prefs
     private lateinit var pageId: String
     private var accent = 0; private var text1 = 0; private var text2 = 0
-    private val pickImage = 71; private val pickBackup = 72
+    private val pickBackup = 72
 
     sealed class Row {
         class Toggle(val label: String, val sub: String? = null, val get: () -> Boolean, val set: (Boolean) -> Unit) : Row()
@@ -120,7 +120,7 @@ class SettingsActivity : Activity() {
             addView(texts(r.label, r.sub), LinearLayout.LayoutParams(0, -2, 1f))
             val sw = Switch(context).apply { isChecked = r.get(); isClickable = false; isFocusable = false }
             addView(sw, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dpi(12f) })
-            setOnClickListener { val v = !r.get(); sw.isChecked = v; r.set(v); if (pageId in setOf("blur", "wallpaper", "icons", "backup", "home")) postDelayed({ render() }, 200) }
+            setOnClickListener { val v = !r.get(); sw.isChecked = v; r.set(v); if (pageId in setOf("blur", "icons", "backup", "home")) postDelayed({ render() }, 200) }
         }
         is Row.Choice -> line().apply {
             ripple(this)
@@ -172,7 +172,7 @@ class SettingsActivity : Activity() {
         Section(null, listOf(
             nav("Home screen & dock", "grid", 0xFF3E7BFA.toInt(), "home") { "Grid, dock, pages, new apps" },
             nav("App icons", "palette", 0xFFF08A24.toInt(), "icons") { (Shapes.names[p.shape] ?: "") + " · " + styleName() },
-            nav("Wallpaper", "photo", 0xFF2BA8D9.toInt(), "wallpaper") { when (p.wallType) { "system" -> "System wallpaper"; "photo" -> "Your photo"; else -> fa.walls.palettes.getOrNull(p.wallId)?.name ?: "" } },
+            nav("Wallpaper", "photo", 0xFF2BA8D9.toInt(), "wallpaper") { if (fa.walls.canRead) "Change it, blur allowed" else "Change it, allow blur" },
             nav("Blur & materials", "snow", 0xFF6C63E0.toInt(), "blur") { mapOf("frost" to "Frosted", "glass" to "Glass", "flat" to "Flat")[p.material] ?: "" },
             nav("Animations", "wand", 0xFFE84A7A.toInt(), "anim") { mapOf("full" to "Full", "reduce" to "Reduced motion", "off" to "Off")[p.anim] ?: "" },
             nav("Appearance", "info", 0xFF8A8A92.toInt(), "appearance") { mapOf("auto" to "Follow system", "light" to "Light", "dark" to "Dark")[p.theme] ?: "" },
@@ -255,31 +255,16 @@ class SettingsActivity : Activity() {
         return row
     }
     private fun wallpaper() = Page("Wallpaper", listOf(
-        Section("Frost wallpapers", listOf(Row.Custom { wallGrid() })),
-        Section("Other", listOf(Row.Button("Choose a photo…") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), pickImage) },
-            Row.Toggle("Use system wallpaper", "Shows your Android wallpaper. Frosted surfaces get a tint instead of blur, because Android doesn’t let other apps read it.", { p.wallType == "system" }) { p.wallType = if (it) "system" else "builtin" },
-            Row.Toggle("Dim in dark mode", null, { p.dimWall }) { p.dimWall = it })),
+        Section(null, listOf(Row.Button("Change wallpaper") { start(Intent(Intent.ACTION_SET_WALLPAPER)) }),
+            "Frost shows the wallpaper you set on your phone."),
+        Section("Blur", listOf(if (fa.walls.canRead) Row.Info("Wallpaper blur", "Allowed") else Row.Button("Allow wallpaper blur") { fa.walls.askToRead(this) }),
+            "To blur your wallpaper, Frost has to read it. " + (if (Build.VERSION.SDK_INT >= 33) "The only permission Android has for that is “All files access”." else "Android asks for storage access for that.") +
+                " Frost uses it for the wallpaper and nothing else. Without it, the dock, folders and menus get a plain tint. Live wallpapers can’t be blurred."),
     ))
-    private fun wallGrid(): View {
-        val grid = android.widget.GridLayout(this).apply { columnCount = 3; setPadding(dpi(14f), dpi(4f), dpi(14f), dpi(4f)) }
-        val w = (resources.displayMetrics.widthPixels - dpi(28f)) / 3 - dpi(12f); val h = (w * 19f / 9f).roundToInt()
-        fa.walls.palettes.forEachIndexed { i, pl ->
-            val f = FrameLayout(this)
-            val img = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true; background = roundRect(Color.BLACK, dp(12f)) }
-            Thread { val b = fa.walls.generate(i, w / 2, h / 2); img.post { img.setImageBitmap(b) } }.start()
-            f.addView(img, FrameLayout.LayoutParams(-1, -1))
-            if (p.wallType == "builtin" && p.wallId == i) f.foreground = object : Drawable() {
-                val pp = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(3f); color = accent }
-                override fun draw(c: Canvas) { val b = bounds; c.drawRoundRect(b.left + dp(1.5f), b.top + dp(1.5f), b.right - dp(1.5f), b.bottom - dp(1.5f), dp(12f), dp(12f), pp) }
-                override fun setAlpha(a: Int) {}
-                override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
-                @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-            }
-            f.addView(TextView(this).apply { text = pl.name; textSize = 12f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setShadowLayer(dp(3f), 0f, dp(1f), 0x80000000.toInt()) }, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = dpi(6f) })
-            f.setOnClickListener { p.wallType = "builtin"; p.wallId = i; render() }
-            grid.addView(f, android.widget.GridLayout.LayoutParams().apply { width = w; height = h; setMargins(dpi(6f), dpi(6f), dpi(6f), dpi(6f)) })
-        }
-        return grid
+    // Android stops showing its prompt after two refusals, which would leave the button doing nothing
+    override fun onRequestPermissionsResult(rq: Int, names: Array<String>, results: IntArray) {
+        super.onRequestPermissionsResult(rq, names, results)
+        if (!fa.walls.canRead && names.isNotEmpty() && !shouldShowRequestPermissionRationale(names[0])) toast("Turn on storage access in your phone’s app settings for Frost")
     }
     private fun blur() = Page("Blur & materials", listOf(
         Section("Material", listOf(
@@ -313,7 +298,6 @@ class SettingsActivity : Activity() {
             Row.Radio("Light", null, { p.theme == "light" }) { p.theme = "light"; recreate() },
             Row.Radio("Dark", null, { p.theme == "dark" }) { p.theme = "dark"; recreate() }),
             "Long-press menus, folders, search, dialogs and these settings follow this."),
-        Section(null, listOf(Row.Toggle("Dim wallpaper in dark mode", null, { p.dimWall }) { p.dimWall = it })),
     ))
     private fun search() = Page("Search & gestures", listOf(
         Section("Gestures on the Home Screen", listOf(Row.Choice("Swipe down", listOf("search" to "Search", "notifications" to "Notifications", "none" to "Nothing"), { p.swipeDown }) { p.swipeDown = it },
@@ -352,7 +336,7 @@ class SettingsActivity : Activity() {
                 if (tree != null) Row.Choice("Keep", listOf(3, 5, 10, 20, 50).map { it.toString() to "Newest $it backups" }, { p.backupKeep.toString() }) { p.backupKeep = it.toInt() } else null,
                 if (tree != null) Row.Info("Last backup", last) else null,
                 if (tree != null) Row.Button("Back up now") { inBackground({ Backup.writeToFolder(fa) }) { ok -> toast(if (ok) "Backed up" else "Couldn’t write to the backup folder. Choose it again."); render() } } else null),
-                "Backups hold your Home Screen layout, folders, hidden apps, custom icons and all Frost settings. A photo wallpaper isn’t included. Older backups beyond the number you keep are deleted."),
+                "Backups hold your Home Screen layout, folders, hidden apps, custom icons and all Frost settings. Older backups beyond the number you keep are deleted."),
             Section("Restore", listOf(
                 if (tree != null) Row.Button("Restore from backup folder…") { restoreFromFolder(tree) } else null,
                 Row.Button("Restore from a file…") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), pickBackup) },
@@ -390,11 +374,11 @@ class SettingsActivity : Activity() {
                         fa.model.reset(); p.changed("cols"); toast("Home Screen layout reset") } },
                 Row.Button("Reset All Settings", red = true) {
                     confirm("Reset all settings?", "Every Frost setting goes back to its default. Your layout, custom icons, names and backup folder stay.", "Reset") {
-                        p.resetSettings(); Backup.schedule(this); fa.icons.invalidate(); for (k in listOf("cols", "wallType", "iconStyle", "labelOverrides")) p.changed(k); recreate() } }),
+                        p.resetSettings(); Backup.schedule(this); fa.icons.invalidate(); for (k in listOf("cols", "material", "iconStyle", "labelOverrides")) p.changed(k); recreate() } }),
                 "Each of these can’t be undone, except the layout reset, which you can undo from the Edit menu."),
             Section(null, listOf(
                 Row.Button("Erase Frost", red = true) {
-                    confirm("Erase Frost?", "Your layout, folders, settings, custom icons and names, photo wallpaper, backup schedule and the link to your backup folder are all removed, and Frost starts over as if newly installed. Backup files already in your folder are kept.", "Erase") { eraseAll() } }),
+                    confirm("Erase Frost?", "Your layout, folders, settings, custom icons and names, backup schedule and the link to your backup folder are all removed, and Frost starts over as if newly installed. Backup files already in your folder are kept.", "Erase") { eraseAll() } }),
                 "Uninstalling isn’t needed: this returns Frost to how it was when first installed."),
         ))
     }
@@ -446,7 +430,6 @@ class SettingsActivity : Activity() {
         val uri = data?.data ?: return
         if (rs != RESULT_OK) return
         when (rq) {
-            pickImage -> inBackground({ fa.walls.savePhoto(uri) }) { ok -> if (ok) { p.wallType = "photo"; render() } else toast("Couldn’t open that image") }
             pickBackup -> confirmRestore { inBackground({ Backup.read(this, uri) }) { o -> applyRestore(o) } }
             pickTree -> {
                 try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (_: Exception) {}

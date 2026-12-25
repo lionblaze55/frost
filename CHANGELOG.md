@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.12
+- Frost can now blur your phone's own wallpaper. The dock, folders, menus, search and widgets all get the frosted look, whatever picture you use.
+- This needs a permission, and Frost asks once with a popup. On Android 13 and newer it's called "All files access", because Android has nothing smaller that works. Frost uses it for the wallpaper and nothing else. It's optional: without it you get a plain tint. Live wallpapers can't be blurred.
+- Frost's built-in wallpapers and the photo option are gone. Frost now always shows the wallpaper you set on your phone. If you were using one of Frost's wallpapers or a photo, you'll see your phone's wallpaper after updating. To get a photo back, set it as your phone's wallpaper.
+- **Settings → Wallpaper** has a **Change wallpaper** button that opens your phone's own wallpaper picker, and Frost follows the change when you go back to the home screen.
+- **Dim in dark mode** is gone too, because it only worked with Frost's own wallpapers.
+- Fixed: the frosted backing behind widgets didn't update when the wallpaper loaded or the page moved, so it could stay a plain tint or show the wrong part of the wallpaper.
+
 ## 2.11.2
 - Fixed: with **Use system wallpaper** on, swiping between pages left copies of every icon smeared across the screen. This started in 2.9.
 - New installs now start with your phone's own wallpaper. If you already use Frost, your wallpaper stays as it is.

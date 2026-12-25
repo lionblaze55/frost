@@ -8,7 +8,7 @@ A map of the code for anyone changing it. For what the app does, see the [wiki](
 - **Online for update checks only.** Frost has the internet permission so it can read its release list on GitHub (`Updates.kt`), and nothing else goes online: web searches hand off to the browser. `scripts/check.sh` fails if network code appears in any other file.
 - **Smooth first.** Nothing allocates in `onDraw` or per animation frame. Lint's `DrawAllocation` count must stay at 0.
 - **Settings and dialogs use the phone's own controls** (Switch, SeekBar, AlertDialog), so they match the system.
-- **Original artwork only.** Icon shapes, glyphs and wallpapers are drawn in code. No third-party assets or other platforms' product names in the app, docs or website.
+- **Original artwork only.** Icon shapes and glyphs are drawn in code. No third-party assets or other platforms' product names in the app, docs or website.
 
 ## Where things live
 
@@ -22,7 +22,7 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 | `HomeTouch.kt` | What each finger gesture means: who gets a touch, the gesture state machine, long-press, tap, and what's under a finger |
 | `HomeEdit.kt` | Edit mode: jiggling icons and the Edit / Done bar |
 | `HomeDrag.kt` | Drag and drop: moving items, making folders, turning pages at the edge, pushing items onto the next page |
-| `HomeChrome.kt` | What HomeView draws but doesn't lay out: the wallpaper layer (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`), and the loading screen (`LoadingView`) |
+| `HomeChrome.kt` | What HomeView draws but doesn't lay out: the blur and dimming over the wallpaper (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`), and the loading screen (`LoadingView`) |
 | `Updates.kt` | Checking GitHub for a newer release, and the update popup (Settings → Updates). The only code that goes online |
 | `Restart.kt` | Settings → Restart Frost, and the tiny helper activity that relaunches Frost from its own process |
 | `IconView.kt` | One item on the home screen: app icon, folder tile or hosted widget, with its name, badge, delete badge and resize handle |
@@ -38,7 +38,7 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 | `AppRepo.kt` | Installed apps (all profiles) via LauncherApps, launching with animations, change tracking |
 | `Icons.kt` | Building icon bitmaps in the chosen shape and style, off the main thread, with a cache; `Shapes` |
 | `IconPacks.kt`, `IconPicker.kt` | ADW/Nova icon pack loading and the Edit Icon picker |
-| `Wallpapers.kt` | Generated wallpapers, photos, the system wallpaper, and the pre-blurred copies frosted surfaces are drawn from |
+| `Wallpapers.kt` | Reads the phone's wallpaper, if allowed, and makes the pre-blurred copies frosted surfaces are drawn from |
 | `Motion.kt` | `Spring` (interpolator), `PhysicsSpring` (velocity-aware, for paging), `springTo`, `animateValue`, and the motion settings |
 | `Prefs.kt` | Every setting, as SharedPreferences-backed properties that notify listeners on change |
 | `SettingsActivity.kt` | Frost Settings, one activity per page, built from stock widgets |
@@ -94,7 +94,7 @@ home.rebuild()            // or layoutPage(pi, animate = true) to spring icons i
 
 - **Frosted surfaces** (dock, folder icons, widget backings, Today View cards) draw a pre-blurred, quarter-size copy of the wallpaper through their own outline, offset by where they sit on screen (`Wallpapers.drawFrost`). That's why they call `invalidate` while pages move.
 - **Behind overlays** (open folders, menus, search), Android 12+ blurs the whole `scene` live with `RenderEffect`. Older versions cross-fade the wallpaper to its blurred copy. See `HomeView.overlayBackground`.
-- **The system wallpaper** can't be read on Android 13+, so frosted surfaces fall back to a tint.
+- **The wallpaper** is always the phone's own, drawn by Android behind Frost's window. Frost only reads it to make the blurred copies, and only if the user allows it (`Wallpapers.canRead`, asked for once by `LauncherActivity.offerBlur`). Otherwise, and with live wallpapers, frosted surfaces fall back to a tint. `HomeView.refreshWallpaper` picks up a new wallpaper on return. Android 12's window blur (`setBackgroundBlurRadius`) isn't used because Samsung phones have it turned off.
 - Paints, Paths and Rects used while drawing are fields, reused every frame.
 
 ## Touch
@@ -121,7 +121,6 @@ Three things are expensive to work out and rarely change, so Frost keeps them be
 |---|---|---|---|
 | App names | `filesDir/labels.tsv` (`AppRepo`) | app version; the file's header holds the language and system build | opening every app's resources at each start and each install |
 | Finished icons | `cacheDir/icons/*.png` (`Icons`) | the same key as the in-memory cache, hashed: the app and its version, the size, and `Icons.looksKey()` (every icon setting, icon packs and their versions, density, night mode) | rebuilding every icon on a cold start; trimmed to 12 MB, least recently used first |
-| Photo wallpaper at screen size | `cacheDir/wall-W-H-….jpg` (`Wallpapers.photoAtScreenSize`) | screen size, the photo's time and size | decoding a full-size photo at each start |
 
 In memory, `Icons` also makes smaller sizes of an icon by scaling down a larger one it already has (folder minis, App Library, search), instead of building each size from scratch. Grey placeholder icons (Android didn't hand over the real one) are never saved.
 

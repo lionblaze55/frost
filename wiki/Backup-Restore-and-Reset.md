@@ -4,7 +4,7 @@
 
 Your home screen layout (pages, dock, folders and where your widgets sit), Today View, hidden apps, custom names, custom icon choices and all your settings, including your backup schedule. It's a small file called something like `Frost backup 2026-12-11 140503.json`.
 
-Not included: the widgets' own content and settings (they belong to their apps) and your photo wallpaper.
+Not included: the widgets' own content and settings (they belong to their apps) and your phone's wallpaper.
 
 ## Setting up automatic backups
 
@@ -23,7 +23,7 @@ Scheduled backups keep running after your phone restarts.
 - **Restore from backup folder…** lists the backups in your folder, newest first.
 - **Restore from a file…** opens any backup file, for example one you've copied from another phone.
 
-Restoring replaces your current layout and settings. On the same phone, widgets come back as long as they're still set up. On a different phone they're left out, because Android ties each widget to the phone it was added on, so add them again from the widget gallery. If your backup used a photo wallpaper, choose the photo again too.
+Restoring replaces your current layout and settings. On the same phone, widgets come back as long as they're still set up. On a different phone they're left out, because Android ties each widget to the phone it was added on, so add them again from the widget gallery.
 
 ## Sharing a backup
 
@@ -46,6 +46,6 @@ Apps that aren't installed on the new phone are skipped, and widgets need adding
 | Reset Icons and Names | Every custom icon and custom name | Everything else |
 | Reset Home Screen Layout | Pages, dock and folders back to the default arrangement | Apps, icons, names, settings. Can be undone from the Edit menu |
 | Reset All Settings | Every setting back to its default | Layout, custom icons and names, backup folder |
-| Erase Frost | Everything: layout, folders, settings, icons and names, photo wallpaper, backup schedule and the link to your backup folder | Nothing. Frost starts over as if just installed |
+| Erase Frost | Everything: layout, folders, settings, icons and names, backup schedule and the link to your backup folder | Nothing. Frost starts over as if just installed |
 
 Only the layout reset can be undone. Erase Frost doesn't delete the backup files already in your folder.

@@ -93,9 +93,12 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 - [ ] Switch between Frosted, Glass and Flat: the dock, folders, widgets, menus, search and App Library all change together.
 - [ ] Search fields are capsules in every material.
 - [ ] Light, dark and automatic themes all work; turning on the phone's dark mode switches Frost when set to automatic.
-- [ ] Turn on Use system wallpaper, then Restart Frost and swipe between pages: icons move cleanly, with no trails or copies left behind.
-- [ ] Use a portrait photo straight from the camera as the wallpaper: it's the right way up.
-- [ ] Change the wallpaper to a built-in one, then to a photo: the blur under the dock and folders follows it.
+- [ ] Restart Frost and swipe between pages: icons move cleanly, with no trails or copies left behind.
+- [ ] On a fresh install (or after Erase Frost with the permission turned off), the "Blur Your Wallpaper?" popup shows once on the home screen, after the question about the default home app. Not Now leaves a plain tint, and the popup doesn't come back.
+- [ ] Settings → Wallpaper → Allow wallpaper blur, then go home: the dock, folders, menus and search are blurred and line up with the wallpaper. Take the permission away: they go back to a tint.
+- [ ] Settings → Wallpaper → Change wallpaper opens the phone's wallpaper picker. Set another one and go home: the blur follows.
+- [ ] Put a widget with a see-through background on the home screen, then Restart Frost and swipe between pages: its backing is blurred and lines up with the wallpaper the whole way.
+- [ ] Set a live wallpaper with the permission allowed: surfaces are tinted, not a blur of some other picture.
 - [ ] With blur turned off, nothing looks broken and paging is smooth.
 
 ### Icons
@@ -121,7 +124,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 
 ### Backup, restore and reset
 - [ ] Back up now, change some settings that were still at their defaults, then Restore: they go back too.
-- [ ] Back up now, change things, then Restore: everything comes back, including wallpaper and icon settings.
+- [ ] Back up now, change things, then Restore: everything comes back, including icon settings.
 - [ ] Reset All Settings keeps the layout; Reset Home Screen Layout keeps the settings and can be undone from the Edit menu; Reset Icons and Names puts back the original icons and names.
 
 ### Updates

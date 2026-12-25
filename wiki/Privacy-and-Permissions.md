@@ -17,12 +17,13 @@ All of Frost's network code is in one small file, `Updates.kt`, and the project'
 | Expand the status bar | So swiping down can open your notifications |
 | Run at startup | Only so scheduled backups keep working after a restart |
 
-You grant these two separately, and both are optional:
+You grant these separately, and they're all optional:
 
 | Access | Why |
 |---|---|
 | Notification access | Only if you turn on [badges](Notification-Badges.md). Frost counts notifications per app and nothing more |
-| A backup folder | Only the folder you pick for [backups](Backup-Restore-and-Reset.md). Frost can't see anything else in your storage |
+| A backup folder | Only the folder you pick for [backups](Backup-Restore-and-Reset.md) |
+| All files access (storage access before Android 13) | Only if you allow it, in the popup or with **Allow wallpaper blur** in Settings. Android requires it before an app can read your wallpaper. It would let Frost open your other files too, but Frost never does: the wallpaper is read in `Wallpapers.kt`, and nothing else uses the permission |
 
 ## What stays on your phone
 

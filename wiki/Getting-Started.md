@@ -20,7 +20,7 @@ To go back to your old launcher, pick it in that same Android setting. Frost kee
 
 ## The loading screen
 
-When Frost starts (after you install or update it, restart your phone, or tap **Restart Frost**), you'll see the Frost logo and a spinner over a blurred copy of your wallpaper. Frost waits there until your wallpaper and every icon are ready, then the home screen zooms in, complete. The logo is white on dark wallpapers and black on light ones. With your phone's own wallpaper on Android 13 and newer, which Frost can't read, the background is a gradient of the wallpaper's colours instead.
+When Frost starts (after you install or update it, restart your phone, or tap **Restart Frost**), you'll see the Frost logo and a spinner over a blurred copy of your wallpaper. Frost waits there until your wallpaper and every icon are ready, then the home screen zooms in, complete. The logo is white on dark wallpapers and black on light ones. If you haven't let Frost read your wallpaper, or it's a live one, the background is a gradient of the wallpaper's colours instead.
 
 ## Your first home screen
 
@@ -28,7 +28,8 @@ On a fresh install, Frost guesses your phone, messages, browser and camera apps 
 
 - **Rearrange:** press and hold an app until the menu appears, then keep dragging. See [The home screen](Home-Screen.md).
 - **Tidy up quickly:** **Settings → Home screen & dock → Organize apps into folders** groups your apps by type. You can undo it from the Edit menu.
-- **Pick a look:** try **Settings → Wallpaper** and **Settings → App icons**.
+- **Get the frosted look:** Frost asks once if it may read your wallpaper to blur it. You can also allow it later in **Settings → Wallpaper**. See [Wallpapers and appearance](Wallpapers-and-Appearance.md).
+- **Pick a look:** try **Settings → Blur & materials** and **Settings → App icons**.
 
 ## Opening Frost's settings
 

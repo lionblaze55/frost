@@ -42,7 +42,8 @@ These are the places where a new Android has broken launchers before, or is like
 | **Notification badges** | `BadgeService` in `LauncherActivity.kt` | Notification access rules. Test that badges still appear after granting access. |
 | **Seeing installed apps** | `QUERY_ALL_PACKAGES` in the manifest, `AppRepo` | Launchers are allowed to list every app, but check the rule hasn't changed. Test App Library shows every app. |
 | **App shortcuts** | `AppRepo.shortcuts` (`LauncherApps.ShortcutQuery`) | Test that long-pressing a browser or messaging app still shows its shortcuts. |
-| **Wallpaper colours** | `LoadingView` in `HomeChrome.kt` (`WallpaperColors`) | Test the loading screen with the system wallpaper option. |
+| **Reading the wallpaper** | `Wallpapers.canRead`, `read`, `askToRead` | Android has tightened this twice (13 and 14). If blur stops working with the permission allowed, check the `WallpaperManager.getDrawable` docs. |
+| **Wallpaper colours** | `LoadingView` in `HomeChrome.kt` (`WallpaperColors`) | Test the loading screen without the wallpaper permission. |
 | **Status and navigation bar colours** | `LauncherActivity.lightBars`, `SettingsActivity` | Older calls (`systemUiVisibility`, `statusBarColor`) are kept for old phones. If a new version ignores them, the bars' icons may be the wrong colour: test with a light wallpaper. |
 
 When you fix one of these, update this table, so the next person knows what changed and why.
