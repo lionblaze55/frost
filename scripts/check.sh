@@ -22,6 +22,9 @@ if ! grep -q "^0 errors, 0 warnings" "$report" && ! grep -q "^No issues found" "
 if grep -q "DrawAllocation\]" "$report"; then echo "✗ objects allocated in onDraw (DrawAllocation in the lint report)"; fail=1; else echo "✓ no allocations in onDraw"; fi
 
 # Frost must never be able to go online
+# The home window must be translucent before its content is set, or old frames smear over the system wallpaper.
+if awk '/setFormat\(.*TRANSLUCENT/{f=NR} /setContentView\(home\)/{c=NR} END{exit !(f && c && f<c)}' app/src/main/java/com/frost/launcher/LauncherActivity.kt
+then echo "✓ home window set translucent before its content"; else echo "✗ LauncherActivity must call window.setFormat(TRANSLUCENT) before setContentView"; fail=1; fi
 # Frost only goes online to check GitHub for updates, and all of that lives in Updates.kt. Network code anywhere else
 # (URL connections, sockets, WebViews) fails the check, so going online stays in one file you can read in a minute.
 net=$(grep -lE "HttpURLConnection|openConnection|java\.net\.Socket|URL\(|WebView|okhttp" app/src/main/java -r | grep -v "/Updates.kt$" || true)

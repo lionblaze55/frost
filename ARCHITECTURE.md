@@ -50,7 +50,7 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 
 1. `FrostApp.onCreate` makes the singletons: `Prefs`, `AppRepo` (loads installed apps), `Model` (loads `layout.json`, then syncs with installed apps), `Icons`, `Wallpapers`, `Widgets`, and schedules backups.
 2. `LauncherActivity.onCreate` makes the `HomeView` and sets up the window.
-3. `HomeView` starts with `LoadingView` on top: the logo and a spinner over the blurred wallpaper copy saved last time (`Wallpapers.loadingBackdrop`). The window's own background is black, so no frame is ever blank or half-drawn.
+3. `HomeView` starts with `LoadingView` on top: the logo and a spinner over the blurred wallpaper copy saved last time (`Wallpapers.loadingBackdrop`). The window's own background is black, so no frame is ever blank or half-drawn. `LauncherActivity.onCreate` still marks the window as translucent (`setFormat`), because it turns see-through later: without that, Android never clears old frames and they smear over the system wallpaper.
 4. `HomeView.onSizeChanged` loads the wallpaper for the real screen size and calls `rebuild()`, which requests every icon.
 5. When the layout is built, the wallpaper has finished, and `Icons` reports that no icon is still being drawn (`Icons.busy` / `Icons.onIdle`), `HomeView.reveal()` fades the loading screen, makes the window transparent, and plays the intro (the going-home animation). A 6-second timeout reveals the home screen anyway if something never finishes.
 6. Afterwards, App Library's icons are drawn in the background so its list never pops in.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.2
+- Fixed: with **Use system wallpaper** on, swiping between pages left copies of every icon smeared across the screen. This started in 2.9.
+- New installs now start with your phone's own wallpaper. If you already use Frost, your wallpaper stays as it is.
+
 ## 2.11.1
 Fixes from a full review of the code:
 - Touching the screen while a page was still sliding could leave the home screen stuck between two pages. The page now finishes its slide.

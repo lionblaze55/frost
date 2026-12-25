@@ -84,6 +84,10 @@ class LauncherActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
         else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN }
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        // The window starts with a black background and turns see-through in loaded(). Android decides here, once, whether
+        // to clear the window before each frame, and skips that for a solid background. Without this line, the system
+        // wallpaper shows every old frame smeared behind the new one. It must come before setContentView.
+        window.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
         fa.widgets.dropViews()   // widget views belong to an activity: a new activity makes new ones
         introPending = true
         home = HomeView(this)

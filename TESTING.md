@@ -93,6 +93,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 - [ ] Switch between Frosted, Glass and Flat: the dock, folders, widgets, menus, search and App Library all change together.
 - [ ] Search fields are capsules in every material.
 - [ ] Light, dark and automatic themes all work; turning on the phone's dark mode switches Frost when set to automatic.
+- [ ] Turn on Use system wallpaper, then Restart Frost and swipe between pages: icons move cleanly, with no trails or copies left behind.
 - [ ] Use a portrait photo straight from the camera as the wallpaper: it's the right way up.
 - [ ] Change the wallpaper to a built-in one, then to a photo: the blur under the dock and folders follows it.
 - [ ] With blur turned off, nothing looks broken and paging is smooth.
