@@ -2,7 +2,7 @@
 
 ## Wallpapers
 
-**Settings → Wallpaper** has eight wallpapers made for Frost: Aurora (the default), Lagoon, Dune, Bloom, Graphite, Forest, Midnight and Sunrise. They're generated on your phone, so they're crisp on any screen and add nothing to the download.
+**Settings → Wallpaper** has eight wallpapers made for Frost: Aurora, Lagoon, Dune, Bloom, Graphite, Forest, Midnight and Sunrise. They're generated on your phone, so they're crisp on any screen and add nothing to the download.
 
 You can also:
 
