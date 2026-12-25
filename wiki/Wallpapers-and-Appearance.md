@@ -7,7 +7,7 @@
 You can also:
 
 - **Choose a photo** of your own, or
-- **Use system wallpaper:** whatever you've set in Android, including live wallpapers.
+- **Use system wallpaper:** whatever you've set in Android, including live wallpapers. This is what new installs start with.
 
 **About the system wallpaper:** Android 13 and newer don't let other apps read your wallpaper image. With the system wallpaper on, Frost can't blur it, so frosted surfaces like the dock, folders and menus get a tinted backing instead of real blur. Frost's own wallpapers and your photos get the full frosted look.
 
