@@ -20,7 +20,7 @@ To go back to your old launcher, pick it in that same Android setting. Frost kee
 
 ## The loading screen
 
-When Frost starts (after you install or update it, restart your phone, or tap **Restart Frost**), you'll see the Frost logo and a spinner over a blurred copy of your wallpaper. Frost waits there until your wallpaper and every icon are ready, then the home screen zooms in, complete. The logo is white on dark wallpapers and black on light ones. On the very first start there's no wallpaper copy saved yet, so the background is black.
+When Frost starts (after you install or update it, restart your phone, or tap **Restart Frost**), you'll see the Frost logo and a spinner over a blurred copy of your wallpaper. Frost waits there until your wallpaper and every icon are ready, then the home screen zooms in, complete. The logo is white on dark wallpapers and black on light ones. With your phone's own wallpaper on Android 13 and newer, which Frost can't read, the background is a gradient of the wallpaper's colours instead.
 
 ## Your first home screen
 
