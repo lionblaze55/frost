@@ -18,8 +18,8 @@ android {
         applicationId = "com.frost.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 97
-        versionName = "2.11.2"
+        versionCode = 104
+        versionName = "2.12"
     }
 
     signingConfigs {

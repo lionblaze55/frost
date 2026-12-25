@@ -45,10 +45,10 @@ class HomePaging(private val home: HomeView) {
         invalidateFrost()
     }
 
-    /** folder icons sample the wallpaper behind them, so they redraw while pages move */
+    /** folders and widget backings sample the wallpaper behind them, so they redraw while pages move and when it changes */
     private var dockMoved = true
     fun invalidateFrost() {
-        // folders, Clear tiles and Today View cards only need redrawing while they show the blurred wallpaper
+        // folders, widgets, Clear tiles and Today View cards only need redrawing while they show the blurred wallpaper
         if (!prefs.frostOn) return
         val c = pos.roundToInt()
         for (d in -1..1) home.pageViews.getOrNull(home.homeOf(c + d))?.let { pv -> redrawFrosted(pv, foldersOnly = false) }
@@ -59,7 +59,7 @@ class HomePaging(private val home: HomeView) {
     }
     private fun redrawFrosted(parent: FrameLayout, foldersOnly: Boolean) {
         for (k in 0 until parent.childCount) (parent.getChildAt(k) as? IconView)?.let {
-            if (it.item is FolderItem || (!foldersOnly && it.isClear())) it.invalidate()
+            if (it.item is FolderItem || (!foldersOnly && (it.item is WidgetItem || it.isClear()))) it.invalidate()
         }
     }
 

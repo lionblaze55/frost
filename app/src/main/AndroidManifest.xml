@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Optional, off until the user allows it: reading the system wallpaper to blur it (Wallpapers.kt). Android 13+ accepts nothing smaller. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage,AllFilesAccessPolicy" />
     <!-- only so scheduled backups survive a restart -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 

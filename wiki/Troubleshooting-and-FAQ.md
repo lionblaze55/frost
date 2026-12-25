@@ -14,7 +14,8 @@ Frost isn't your default home app yet. Open Frost Settings and tap **Set Frost a
 
 ## The dock, folders and menus aren't blurred
 
-- You might be using the system wallpaper. On Android 13 and newer, Frost isn't allowed to read it, so it uses a tint instead of blur. Choose one of Frost's wallpapers or your own photo in **Settings → Wallpaper** to get the blur back.
+- Frost needs your permission to read your wallpaper before it can blur it: tap **Allow wallpaper blur** in **Settings → Wallpaper**.
+- Live wallpapers can't be blurred. Choose a still picture instead.
 - Check **Settings → Blur & materials**: the material shouldn't be **Flat**, **Blur** should be on, and the surface should be on under **Blur behind**.
 - The live blur behind open folders and menus needs Android 12 or newer.
 

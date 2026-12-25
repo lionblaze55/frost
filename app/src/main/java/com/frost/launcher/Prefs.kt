@@ -68,7 +68,9 @@ class Prefs(ctx: Context) {
     var swipeDown by s("notifications"); var swipeUp by s("search"); var searchPos by s("top"); var searchPill by b(true)
     var engine by s("google"); var searchApps by b(true); var searchSettings by b(true); var searchCalc by b(true); var searchWeb by b(true)
     // appearance
-    var theme by s("auto"); var dimWall by b(true); var wallType by s("system"); var wallId by i(0)
+    var theme by s("auto")
+    /** the one-time "Blur Your Wallpaper?" popup: "new" or "moved" (used to have a Frost wallpaper or photo) until it's shown, then "done" */
+    var wallAsk by s("")
     // layout
     var dockCount by i(4); var showDock by b(true); var newApps by s("home"); var today by b(true); var todaySearch by b(true); var swipeRight by s(""); var rightApp by s(""); var library by b(true); var libKeyboard by b(false); var pageDots by b(true)
     var askedDefault by b(false)
@@ -85,8 +87,8 @@ class Prefs(ctx: Context) {
     /** every setting back to default; layout lives in a file, and these personal choices are kept */
     @android.annotation.SuppressLint("ApplySharedPref")   // the caller recreates the activity right after
     fun resetSettings() {
-        val keep = setOf("iconOverrides", "labelOverrides", "backupTree", "backupEvery", "backupKeep", "lastBackup", "askedDefault", "updatePopup", "updateChecked")
-        val e = sp.edit(); sp.all.keys.filter { it !in keep }.forEach { e.remove(it) }; e.putString("wallType", "system"); e.commit(); dropCaches()
+        val keep = setOf("iconOverrides", "labelOverrides", "backupTree", "backupEvery", "backupKeep", "lastBackup", "askedDefault", "wallAsk", "updatePopup", "updateChecked")
+        val e = sp.edit(); sp.all.keys.filter { it !in keep }.forEach { e.remove(it) }; e.commit(); dropCaches()
     }
     /** forget everything held in memory; call after writing to [sp] directly (restore, reset, erase) */
     fun dropCaches() { ov = null; lv = null; gen.incrementAndGet() }
@@ -123,9 +125,10 @@ class Prefs(ctx: Context) {
 
     /** settings saved by older versions (or restored from their backups) under values that have since been renamed */
     fun migrate() {
-        // The default wallpaper was Frost's own until 2.11.2 and is now the system's. The choice is always written down, so
-        // people who never picked one keep what they had; only a brand-new install (no settings at all) gets the new default.
-        if (!sp.contains("wallType")) wallType = if (sp.all.isEmpty()) "system" else "builtin"
+        // Up to 2.11 Frost had wallpapers of its own. Remember who was using one, so the popup can explain the change.
+        // (No wallType but other settings saved means a version from before 2.11.2, where Frost's own was the default.)
+        if (wallAsk.isEmpty()) wallAsk = if (sp.all.isEmpty() || sp.getString("wallType", "") == "system") "new" else "moved"
+        sp.edit().remove("wallType").remove("wallId").remove("dimWall").apply()
         if (shape !in setOf("smooth", "oneui", "circle", "rounded", "square")) shape = "smooth"
         if (launchAnim !in setOf("grow", "zoom", "fade", "system", "none")) launchAnim = "grow"
         if (homeAnim !in setOf("fly", "zoom", "fade", "none")) homeAnim = "fly"

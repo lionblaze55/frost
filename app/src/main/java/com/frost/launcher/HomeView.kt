@@ -168,9 +168,11 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
 
     fun reloadWallpaper() {
         if (width == 0) return
-        act.setShowSystemWallpaper(prefs.wallType == "system")
         walls.load(width, height) { wallView.invalidate(); dock.invalidate(); ind.invalidate(); invalidateFrost(); act.lightBars(walls.light); wallReady = true; checkReady() }
     }
+
+    /** on coming back to the home screen: reloads if the phone's wallpaper, or Frost's permission to read it, has changed */
+    fun refreshWallpaper() { if (wallReady && walls.changed()) reloadWallpaper() }
 
     // ---------------------------------------------------------------- loading screen
     // Frost starts behind a loading screen ([LoadingView]: the logo and a spinner on a blurred copy of the wallpaper) and only shows the home screen once it's
@@ -186,8 +188,8 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         // one more frame, so the icons that just arrived are drawn underneath before the loading screen fades
         postOnAnimation { if (loading != null && !icons.busy) reveal() }
     }
-    /** at startup and on coming back to the home screen, once it has settled; does nothing unless a check is due */
-    fun checkForUpdates() { postDelayed({ if (act.isResumedNow && !isLoading) Updates.checkIfDue(act, prefs) }, 1500) }
+    /** at startup and on coming back to the home screen, once it has settled: the wallpaper popup if it's still to come, or else an update check if one is due */
+    fun showPopups() { postDelayed({ if (act.isResumedNow && !isLoading && !act.offerBlur()) Updates.checkIfDue(act, prefs) }, 1500) }
     private fun reveal() {
         val l = loading ?: return
         loading = null
@@ -198,7 +200,7 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         if (introAfterLoad) { introAfterLoad = false; returnAnimation() }
         // App Library's icons aren't needed yet: draw them now in the background, so its list never pops in either
         postDelayed({ libPage?.prefetchIcons(); icons.trimDisk() }, 400)
-        checkForUpdates()
+        showPopups()
     }
 
     /**
@@ -304,12 +306,12 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
     /**
      * Blurs and dims the home screen behind an overlay. [v] is how open the overlay is (0..1). [kind] picks the
      * "Blur behind" switch that applies: "folder", "search", or anything else for menus. On Android 12+ the scene gets
-     * a live RenderEffect blur; on older versions (or with the system wallpaper) the wallpaper cross-fades to its
-     * pre-blurred copy and the scene fades back a little. The dock and icons are never blurred twice.
+     * a live RenderEffect blur; on older versions the wallpaper cross-fades to its pre-blurred copy
+     * and the scene fades back a little. If Frost can't read the wallpaper, there's only the dimming. The dock and icons are never blurred twice.
      */
     fun overlayBackground(v: Float, kind: String, animate: Boolean = true, durMs: Long = 260) {
         val toggle = when (kind) { "folder" -> prefs.bPanels; "search" -> prefs.bSearch; else -> prefs.bMenus }
-        val blurOk = prefs.frostOn && toggle && prefs.wallType != "system"
+        val blurOk = prefs.frostOn && toggle && walls.frost != null   // no blurred copy: Frost can't read the wallpaper
         val live = blurOk && Build.VERSION.SDK_INT >= 31
         val dimAmt = ((if (kind == "search") .26f else if (kind == "folder") .08f else .12f) + if (blurOk) 0f else .25f) * prefs.bgDim
         val from = overlayFx; overlayFx = v

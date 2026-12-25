@@ -2,16 +2,15 @@
 
 ## Wallpapers
 
-**Settings → Wallpaper** has eight wallpapers made for Frost: Aurora, Lagoon, Dune, Bloom, Graphite, Forest, Midnight and Sunrise. They're generated on your phone, so they're crisp on any screen and add nothing to the download.
+Frost shows the wallpaper you set on your phone. **Settings → Wallpaper → Change wallpaper** opens your phone's wallpaper picker, where you can choose any picture. When you go back to the home screen, Frost follows the change.
 
-You can also:
+**Blurring your wallpaper:** the frosted look comes from a blurred copy of your wallpaper, so Frost has to read it, and Android asks for your permission first. Frost shows a popup about this once. You can also tap **Allow wallpaper blur** in **Settings → Wallpaper**.
 
-- **Choose a photo** of your own, or
-- **Use system wallpaper:** whatever you've set in Android, including live wallpapers. This is what new installs start with.
+On Android 13 and newer, the permission is a switch called "All files access", because Android has nothing smaller that works. On older versions it's an ordinary prompt for storage access. Frost uses it for the wallpaper and nothing else.
 
-**About the system wallpaper:** Android 13 and newer don't let other apps read your wallpaper image. With the system wallpaper on, Frost can't blur it, so frosted surfaces like the dock, folders and menus get a tinted backing instead of real blur. Frost's own wallpapers and your photos get the full frosted look.
+Without it, the dock, folders and menus get a plain tint. Live wallpapers always get the tint, because Android doesn't share their image.
 
-**Dim in dark mode** darkens the wallpaper a little when your phone is in dark mode.
+Up to version 2.11, Frost also had wallpapers of its own and could use a photo. To use a photo now, set it as your phone's wallpaper.
 
 ## Materials
 

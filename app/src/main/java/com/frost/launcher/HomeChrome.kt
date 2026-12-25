@@ -17,22 +17,17 @@ import kotlin.math.roundToInt
 // the dock's frosted background, and the Search button that turns into page dots. Each reads what it needs from
 // HomeView (settings, geometry, palette) at draw time, so a rebuild only has to invalidate them.
 
-/** wallpaper, its blurred copy (faded in behind overlays and at the edge pages) and a dim layer */
+/** what goes over the wallpaper, which Android draws: its blurred copy (faded in behind overlays and at the edge pages) and a dim layer */
 @SuppressLint("ViewConstructor")   // built in code, never inflated from XML
 class WallView(private val home: HomeView) : View(home.context) {
-    private val prefs get() = home.prefs
     private val walls get() = home.walls
-    private val pal get() = home.pal
 
     private var fx = 0f; private var dimA = 0f
     private val p = Paint(Paint.FILTER_BITMAP_FLAG); private val dim = Paint()
     fun setFx(blur: Float, d: Float) { if (blur != fx || d != dimA) { fx = blur; dimA = d; invalidate() } }
     override fun onDraw(c: Canvas) {
-        walls.wall?.let { c.drawBitmap(it, null, rr.of(0, 0, width, height), p.apply { alpha = 255 }) }
         if (fx > 0f) walls.back?.let { c.drawBitmap(it, null, rr.of(0, 0, width, height), p.apply { alpha = (fx * 255).toInt().coerceIn(0, 255) }) }
-        val dw = if (pal.dark && prefs.dimWall && prefs.wallType != "system") .2f else 0f
-        val a = (1 - (1 - dimA) * (1 - dw)).coerceIn(0f, 1f)
-        if (a > 0f) { dim.color = (a * 255).toInt() shl 24; c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dim) }
+        if (dimA > 0f) { dim.color = (dimA.coerceAtMost(1f) * 255).toInt() shl 24; c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dim) }
     }
 }
 
@@ -130,20 +125,20 @@ class Indicator(private val home: HomeView) : View(home.context) {
 /**
  * Shown over everything while Frost starts, until the layout, the wallpaper and every home screen icon are ready (see
  * HomeView's loading section): a blurred copy of your wallpaper with the Frost logo and a spinner, white on a dark
- * wallpaper and black on a light one. The backdrop is the copy [Wallpapers] saved last time. With the system wallpaper
- * on Android 13+ (which Frost can't read), it's a gradient of the wallpaper's own colours, which Android does share.
+ * wallpaper and black on a light one. The backdrop is the copy [Wallpapers] saved last time. Without
+ * permission to read the wallpaper there is no copy, so it's a gradient of the wallpaper's own colours, which Android does share.
  * On the very first start there's nothing yet, so it's black. It swallows touches while it's up.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")   // built in code; touches are only blocked
 class LoadingView(home: HomeView) : FrameLayout(home.context) {
     init {
         var light = false
-        val saved = if (home.prefs.wallType == "system") null else home.walls.loadingBackdrop()
+        val saved = home.walls.loadingBackdrop()
         when {
             saved != null -> { background = android.graphics.drawable.BitmapDrawable(resources, saved.first); light = saved.second }
             android.os.Build.VERSION.SDK_INT >= 27 -> {
                 val wc = try { android.app.WallpaperManager.getInstance(context).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM) } catch (_: Exception) { null }
-                if (wc != null && home.prefs.wallType == "system") {
+                if (wc != null) {
                     val a = wc.primaryColor.toArgb(); val b = (wc.secondaryColor ?: wc.primaryColor).toArgb()
                     background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(a, b))
                     light = if (android.os.Build.VERSION.SDK_INT >= 31) (wc.colorHints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0
