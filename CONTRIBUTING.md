@@ -20,35 +20,25 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 ./gradlew :app:assembleDebug
 ```
 
+New to Android? [Getting set up](wiki/Dev-Getting-Set-Up.md) goes through it step by step.
+
 The debug build installs as `com.frost.launcher.debug`, alongside the release version, so you can test without losing your real layout.
-
-### Signing release builds
-
-Releases must all be signed with the same key, or Android refuses to update over them. To sign your own builds, put your keystore in `signing/` (it's ignored by git) and add `signing/signing.properties`:
-
-```
-storeFile=signing/your-key.p12
-storePassword=...
-keyAlias=...
-keyPassword=...
-```
-
-Never commit anything in `signing/`.
 
 ## Before you send a change
 
-1. Read [ARCHITECTURE.md](ARCHITECTURE.md), especially the ground rules and the traps under Touch and Animations.
-2. Run `scripts/check.sh`. It builds, runs lint and checks for known problems.
-3. Test on a real phone with [TESTING.md](TESTING.md): the quick check, plus the sections for the files you changed (its last table says which). Gestures, animations and widgets can't be tested any other way.
+1. Read [How Frost is built](wiki/Dev-Architecture.md), especially the ground rules and the traps under Touch and Animations. [How to change things](wiki/Dev-Recipes.md) may already have the steps.
+2. Run `scripts/format.sh`, then `scripts/check.sh`. The first tidies the code. The second builds, runs lint, looks for known problems and checks the docs against the code.
+3. Test on a real phone with [Testing by hand](wiki/Dev-Testing.md): the quick check, plus the sections for the files you changed (its last table says which). Gestures, animations and widgets can't be tested any other way.
 4. Update the docs: the wiki page for the feature, `wiki/Settings-Reference.md` for any new setting, and a line in `CHANGELOG.md` under a new version heading.
 
 ## Code style
 
-- Kotlin, 4-space indents, lines up to about 140 characters (see `.editorconfig`).
+- Kotlin, 4-space indents, lines up to 140 characters. `scripts/format.sh` does the layout, so there's nothing to remember.
+- One statement per line, and one subject per file.
 - Every class gets a short doc comment saying what it's for. Explain *why* in comments, especially for workarounds: say which Android version or behaviour they're for.
 - Keep it dependency-free: no AndroidX or other libraries.
 - Reuse Paints, Paths and Rects as fields, never allocate in `onDraw`, and attach animation end actions before `start()` (use `springTo(…, end = { })`).
-- New settings follow the recipe in ARCHITECTURE.md. A renamed stored value needs a migration in `Prefs.migrate()`.
+- New settings follow [the recipe](wiki/Dev-Recipes.md#add-a-setting). A renamed stored value needs a migration in `Prefs.migrate()`.
 - Wording in the app and docs is plain and friendly: sentence case, no jargon, say what something does.
 
 ### Keep it easy to read and edit by hand
@@ -57,10 +47,10 @@ Frost should stay something a person can open, understand and change without a t
 
 - **Make it fast where it counts, plainly elsewhere.** The hot paths are drawing (`onDraw`, paging, jiggle), touch handling and startup. Code that runs once per tap or per settings change should simply be clear.
 - **One source of truth.** If two places must agree (a list of settings, a cache key, a file format), build both from one function or constant, and say so in a comment where it's defined. Never copy a list by hand.
-- **Explain every cache where it's declared:** what it saves, what it's keyed by, and what empties it. If something could make it stale, the key must cover it, and ARCHITECTURE.md lists it under "Caches that survive a restart".
+- **Explain every cache where it's declared:** what it saves, what it's keyed by, and what empties it. If something could make it stale, the key must cover it, and [How Frost is built](wiki/Dev-Architecture.md#caches-that-survive-a-restart) lists it under "Caches that survive a restart".
 - **Plain names and plain data.** Prefer a small named class (`SavedName(version, name)`) to a `Pair`, a named helper (`prefs.frostOn`) to a repeated condition, and a readable file format (one line per entry, a header saying what it's for) to a clever one.
 - **No tricks that need a comment to decode.** No bit-packing, no clever operator chains; if you find yourself writing one, there's usually a simpler shape.
-- **Recipes stay current.** When a change adds a step to doing something common (adding a setting, a page, a menu row), update the recipe in ARCHITECTURE.md in the same change.
+- **Recipes stay current.** When a change adds a step to doing something common (adding a setting, a page, a menu row), update [the recipe](wiki/Dev-Recipes.md) in the same change.
 
 ## Pull requests
 

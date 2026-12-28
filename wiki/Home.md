@@ -1,10 +1,15 @@
 # Frost wiki
 
-Frost is a free, open-source home screen for Android with a soft, frosted look. This wiki explains everything it can do, where to find each option, and what to try when something doesn't behave.
+Frost is a free, open-source home screen for Android with a soft, frosted look. 
 
-New here? Start with **[Getting started](Getting-Started.md)**.
+It has two sections:
 
-## Using Frost
+- **[For users](#for-users)**: how to use Frost. New here? Start with [Getting started](Getting-Started.md).
+- **[For developers](#for-developers)**: how to change, fix and look after Frost. Start with [Getting set up](Dev-Getting-Set-Up.md).
+
+## For users
+
+### Using Frost
 
 - [Getting started](Getting-Started.md): installing, making Frost your home app, updating
 - [The home screen](Home-Screen.md): the grid, pages, dock, edit mode, undo and redo
@@ -21,7 +26,7 @@ New here? Start with **[Getting started](Getting-Started.md)**.
 - [Notification badges](Notification-Badges.md)
 - [Backup, restore and reset](Backup-Restore-and-Reset.md)
 
-## Reference
+### Reference
 
 - [Settings reference](Settings-Reference.md): every setting, what it does and its default
 - [Privacy and permissions](Privacy-and-Permissions.md): what Frost can and can't do
@@ -29,8 +34,23 @@ New here? Start with **[Getting started](Getting-Started.md)**.
 
 ## For developers
 
-- [Architecture](../ARCHITECTURE.md): how the code fits together
-- [Contributing](../CONTRIBUTING.md): building, code style and sending changes
-- [Releasing](../RELEASING.md): the release checklist
-- [Testing](../TESTING.md): what to check by hand before a release
-- [New Android versions](../ANDROID-UPGRADES.md): what to do each year when Android updates
+### Learn the code
+
+- [Getting set up](Dev-Getting-Set-Up.md): build Frost, run it on your phone, make a first change
+- [Reading the code](Dev-Reading-the-Code.md): the words it uses, the Kotlin that looks odd, where to start
+- [How Frost is built](Dev-Architecture.md): every file, and how the pieces fit together
+
+### Change it
+
+- [How to change things](Dev-Recipes.md): step-by-step recipes, from a colour to a whole new screen
+- [Saved files and settings](Dev-Files-and-Settings.md): what Frost keeps on the phone, and every setting by name
+- [Finding and fixing problems](Dev-Debugging.md): where to look, reading a crash, common build errors
+
+### Look after it
+
+- [Testing by hand](Dev-Testing.md): what to check before a release
+- [Releasing](Dev-Releasing.md): the release checklist
+- [New Android versions](Dev-New-Android-Versions.md): what to do each year when Android updates
+- [Keeping Frost going](Dev-Keeping-Frost-Going.md): the yearly jobs, the signing key, and handing it over
+- [Contributing](../CONTRIBUTING.md): code style and sending changes
+- [The website](../docs/README.md): how it works and how to change it

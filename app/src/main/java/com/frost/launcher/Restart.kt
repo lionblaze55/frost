@@ -9,21 +9,21 @@ import android.os.Process
 import java.io.File
 
 /**
- * Settings → Restart Frost: closes Frost completely and opens the home screen fresh, which clears any stuck state.
- * Nothing saved is lost: the layout is written as it changes and settings are flushed first.
+ * Settings → Restart Frost: closes Frost completely and opens the home screen fresh, which clears any stuck state. Nothing saved is lost:
+ * the layout is written as it changes and settings are flushed first.
  *
- * A process can't restart itself, so this uses a tiny helper activity in its own process (":restart", see the
- * manifest). Frost starts the helper and exits; the helper makes sure Frost's process is gone, opens the home
- * screen (which starts Frost again, behind its loading screen) and exits too.
+ * A process can't restart itself, so this uses a tiny helper activity in its own process (":restart", see the manifest). Frost starts the
+ * helper and exits; the helper makes sure Frost's process is gone, opens the home screen (which starts Frost again, behind its loading
+ * screen) and exits too.
  */
 object Restart {
     private const val SUFFIX = ":restart"
 
-    @android.annotation.SuppressLint("ApplySharedPref")   // the settings must be on disk before the process exits
+    @android.annotation.SuppressLint("ApplySharedPref") // the settings must be on disk before the process exits
     fun now(a: Activity) {
         val fa = a.application as FrostApp
         fa.model.save()
-        fa.prefs.sp.edit().commit()   // waits until every pending settings write is on disk
+        fa.prefs.sp.edit().commit() // waits until every pending settings write is on disk
         relaunch(a)
     }
 
@@ -36,8 +36,14 @@ object Restart {
 
     /** true in the helper process, where FrostApp skips loading anything */
     fun isRestartProcess(ctx: Context): Boolean {
-        val name = if (Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName()
-            else try { File("/proc/self/cmdline").readText().trim(Char(0)) } catch (_: Exception) { "" }
+        val name =
+            if (Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName()
+            else
+                try {
+                    File("/proc/self/cmdline").readText().trim(Char(0))
+                } catch (_: Exception) {
+                    ""
+                }
         return name.endsWith(SUFFIX) || name == ctx.packageName + SUFFIX
     }
 }

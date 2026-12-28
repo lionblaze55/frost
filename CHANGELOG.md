@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.13
+- Frost's own wallpapers and the photo option are back, and the blur works with all of them on every phone, with no permission needed. Blurring the phone's own wallpaper turned out to depend too much on the phone.
+- Frost no longer asks for "All files access" or access to your photos, and the popups about it are gone.
+- **Use system wallpaper** is still there. With it, the dock, folders and menus get a plain tint instead of blur.
+- New installs start with Aurora, one of Frost's wallpapers. If you had one of Frost's wallpapers or a photo before 2.12, you'll see Aurora after updating. Pick your wallpaper or photo again in **Settings → Wallpaper**.
+- If you started with 2.11.2 or 2.12, you keep your phone's wallpaper, but it isn't blurred any more. Pick a Frost wallpaper or a photo to get the blur back.
+- **Dim in dark mode** is back.
+- For anyone working on Frost: the code is tidied up and commented throughout, the [wiki](wiki/Home.md) has a new section for developers, and crash reports now show real names. Nothing about how Frost works has changed because of this.
+
 ## 2.12.2
 - Fixed: on some phones the wallpaper blur never appeared, even with "All files access" on. Those phones also want access to photos before they share the wallpaper, so Frost now asks for that too, but only if the phone won't share it otherwise. Choose **Allow all**. Frost still only reads the wallpaper.
 - **Settings → Wallpaper** now says whether the blur is on and, if it isn't, why.

@@ -7,7 +7,7 @@
 #   1. checks CHANGELOG.md already has a "## 2.9" section (write that first)
 #   2. sets versionName to 2.9 and bumps versionCode by one in app/build.gradle.kts, and updates the README title
 #   3. builds the release APK and runs lint (stops on any lint error)
-#   4. checks the APK is signed (needs signing/signing.properties, see CONTRIBUTING.md)
+#   4. checks the APK is signed (needs signing/signing.properties, see wiki/Dev-Releasing.md)
 #   5. copies it to dist/Frost-2.9.apk and to docs/Frost.apk (the website's download button)
 #   6. prints the SHA-256 and what's left to do by hand: commit, push, and publish the GitHub release
 #
@@ -42,7 +42,7 @@ grep -qE "^(No issues found|0 errors, 0 warnings)" app/build/reports/lint-result
 
 apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
 if [[ "$apk" == *unsigned* ]]; then
-  echo "the APK is unsigned: add signing/signing.properties (see CONTRIBUTING.md). Users can only update over a build signed with the same key." >&2
+  echo "the APK is unsigned: add signing/signing.properties (see wiki/Dev-Releasing.md). Users can only update over a build signed with the same key." >&2
   exit 1
 fi
 
@@ -55,7 +55,7 @@ echo "built dist/Frost-$ver.apk ($(wc -c < "dist/Frost-$ver.apk") bytes)"
 echo "sha256 $(sha256sum "dist/Frost-$ver.apk" | cut -d' ' -f1)"
 cat <<EOF
 
-Left to do (see RELEASING.md):
+Left to do (see wiki/Dev-Releasing.md):
   git add -A && git commit -m "Frost $ver" && git push
   scripts/drop-release.sh     (publishes release v$ver on GitHub from this signed APK)
 EOF

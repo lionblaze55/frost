@@ -8,9 +8,9 @@
 #      Frost-2.9.3.apk attached.
 #
 # This is the fully-on-GitHub route. Without the secrets below it skips quietly, and releases are published from
-# signed builds pushed to the apk-drop branch instead (scripts/drop-release.sh; see RELEASING.md).
+# signed builds pushed to the apk-drop branch instead (scripts/drop-release.sh; see wiki/Dev-Releasing.md).
 #
-# It needs three repository secrets (Settings → Secrets and variables → Actions); see RELEASING.md:
+# It needs three repository secrets (Settings → Secrets and variables → Actions); see wiki/Dev-Releasing.md:
 #   FROST_KEYSTORE        the signing/frost.p12 file, base64-encoded
 #   FROST_STORE_PASSWORD  storePassword from signing/signing.properties
 #   FROST_KEY_PASSWORD    keyPassword from signing/signing.properties
@@ -77,7 +77,7 @@ jobs:
           if [ -z "$FROST_KEYSTORE" ] || [ -z "$FROST_STORE_PASSWORD" ] || [ -z "$FROST_KEY_PASSWORD" ]; then
             # No signing key in the secrets: releases come from signed builds pushed to the apk-drop branch instead
             # (scripts/drop-release.sh and the Publish APK workflow). Nothing to do here.
-            echo "::notice::No signing secrets, so this workflow leaves releasing to the apk-drop branch. See RELEASING.md."
+            echo "::notice::No signing secrets, so this workflow leaves releasing to the apk-drop branch. See wiki/Dev-Releasing.md."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi

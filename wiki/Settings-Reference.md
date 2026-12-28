@@ -41,9 +41,10 @@ Every setting in **Frost Settings**, in the order you'll find it. Defaults are s
 
 | Setting | What it does | Default |
 |---|---|---|
-| Change wallpaper | Opens your phone's wallpaper picker | |
-| Wallpaper blur | Says whether the blur is on, or why it can't be | |
-| Allow wallpaper blur | Only until it's allowed. Opens the Android permission Frost needs to blur your wallpaper | Not allowed |
+| Frost wallpapers | Aurora, Lagoon, Dune, Bloom, Graphite, Forest, Midnight, Sunrise | Aurora |
+| Choose a photo… | Use your own picture | |
+| Use system wallpaper | Show the wallpaper set on your phone (no blur) | Off |
+| Dim in dark mode | Darkens the wallpaper in dark mode | On |
 
 ## Blur & materials
 
@@ -72,6 +73,7 @@ Every setting in **Frost Settings**, in the order you'll find it. Defaults are s
 | Setting | What it does | Default |
 |---|---|---|
 | Theme | Follow system, Light, Dark | Follow system |
+| Dim wallpaper in dark mode | Same as in Wallpaper | On |
 
 ## Search & gestures
 

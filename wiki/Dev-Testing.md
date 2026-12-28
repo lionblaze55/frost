@@ -93,13 +93,10 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 - [ ] Switch between Frosted, Glass and Flat: the dock, folders, widgets, menus, search and App Library all change together.
 - [ ] Search fields are capsules in every material.
 - [ ] Light, dark and automatic themes all work; turning on the phone's dark mode switches Frost when set to automatic.
-- [ ] Restart Frost and swipe between pages: icons move cleanly, with no trails or copies left behind.
-- [ ] On a fresh install (or after Erase Frost with the permission turned off), the "Blur Your Wallpaper?" popup shows once on the home screen, after the question about the default home app. Not Now leaves a plain tint, and the popup doesn't come back.
-- [ ] Settings → Wallpaper → Allow wallpaper blur, then go home: the dock, folders, menus and search are blurred and line up with the wallpaper. Take the permission away: they go back to a tint.
-- [ ] On a phone that refuses the wallpaper without photo access, going home after turning on All files access shows "One More Permission". Allow all: the blur appears.
-- [ ] Settings → Wallpaper → Change wallpaper opens the phone's wallpaper picker. Set another one and go home: the blur follows.
+- [ ] Turn on Use system wallpaper, then Restart Frost and swipe between pages: icons move cleanly, with no trails or copies left behind.
 - [ ] Put a widget with a see-through background on the home screen, then Restart Frost and swipe between pages: its backing is blurred and lines up with the wallpaper the whole way.
-- [ ] Set a live wallpaper with the permission allowed: surfaces are tinted, not a blur of some other picture.
+- [ ] Use a portrait photo straight from the camera as the wallpaper: it's the right way up.
+- [ ] Change the wallpaper to a built-in one, then to a photo: the blur under the dock and folders follows it.
 - [ ] With blur turned off, nothing looks broken and paging is smooth.
 
 ### Icons
@@ -125,7 +122,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 
 ### Backup, restore and reset
 - [ ] Back up now, change some settings that were still at their defaults, then Restore: they go back too.
-- [ ] Back up now, change things, then Restore: everything comes back, including icon settings.
+- [ ] Back up now, change things, then Restore: everything comes back, including wallpaper and icon settings.
 - [ ] Reset All Settings keeps the layout; Reset Home Screen Layout keeps the settings and can be undone from the Edit menu; Reset Icons and Names puts back the original icons and names.
 
 ### Updates
@@ -151,15 +148,20 @@ Easiest to test with an older version installed (an older APK from GitHub's rele
 | `HomeEdit.kt`, `HomeDrag.kt` | Edit mode and dragging, Folders, Widgets |
 | `HomeView.kt` | Home screen and pages, Opening apps, Startup and speed |
 | `FolderView.kt` | Folders, Edit mode and dragging |
-| `MenuView.kt`, `Dialogs.kt` | Long-press menus, Hiding and renaming |
-| `SearchView.kt` | Search and gestures |
+| `MenuView.kt`, `Dialogs.kt`, `Sheets.kt` | Long-press menus, Hiding and renaming |
+| `SearchView.kt`, `SettingsLinks.kt`, `Calc.kt` | Search and gestures |
 | `LibraryPage.kt` | App Library |
 | `TodayPage.kt`, `Widgets.kt`, `WidgetPicker.kt` | Widgets, Today View |
-| `Icons.kt`, `IconPacks.kt`, `Shapes` | Icons, Startup and speed |
+| `Icons.kt`, `IconView.kt`, `Shapes.kt`, `IconPacks.kt`, `IconPicker.kt` | Icons, Startup and speed |
 | `Wallpapers.kt`, `HomeChrome.kt`, `Glass` in `Ui.kt` | Appearance, Startup and speed |
 | `AppRepo.kt` | Installing and removing apps, Hiding and renaming, App Library |
-| `Model.kt` | Edit mode and dragging, Backup, restore and reset |
-| `Prefs.kt`, `SettingsActivity.kt` | the settings you touched, Backup, restore and reset |
-| `LauncherActivity.kt` | Opening apps and coming back, Widgets, Badges |
+| `Model.kt`, `Layout.kt`, `Categories.kt` | Edit mode and dragging, Backup, restore and reset |
+| `Prefs.kt`, `SettingsPages.kt`, `SettingsActivity.kt` | the settings you touched, Backup, restore and reset |
+| `LauncherActivity.kt`, `FrostApp.kt` | Opening apps and coming back, Widgets, Startup and speed |
+| `BadgeService.kt` | Badges |
+| `Geo.kt` | Home screen and pages, Folders, Widgets, with 5, 6 and 7 rows |
+| `Motion.kt` | Everything that moves, with animations on Full, Reduced and Off |
+| `Ui.kt`, `Glyph.kt` | Appearance, Long-press menus |
+| `Restart.kt` | Startup and speed |
 | `Backup.kt` | Backup, restore and reset |
 | `Updates.kt` | Updates |

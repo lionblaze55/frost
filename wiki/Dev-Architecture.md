@@ -1,14 +1,14 @@
 # How Frost is built
 
-A map of the code for anyone changing it. For what the app does, see the [wiki](wiki/Home.md). To check a change by hand, see [TESTING.md](TESTING.md); for keeping up with new Android versions, [ANDROID-UPGRADES.md](ANDROID-UPGRADES.md).
+A map of the code for anyone changing it. New to it? Start with [Reading the code](Dev-Reading-the-Code.md). To make a particular change, see [How to change things](Dev-Recipes.md). For what the app does, see the [wiki](Home.md). To check a change by hand, see [Testing by hand](Dev-Testing.md); for keeping up with new Android versions, [New Android versions](Dev-New-Android-Versions.md).
 
 ## Ground rules
 
-- **Plain Android and Kotlin only.** No AndroidX, no third-party libraries, no WebView. Everything is drawn with standard Views and Canvas. That keeps the APK around 250 KB and startup instant.
+- **Plain Android and Kotlin only.** No AndroidX, no third-party libraries, no WebView. Everything is drawn with standard Views and Canvas. That keeps the APK under 300 KB and startup instant.
 - **Online for update checks only.** Frost has the internet permission so it can read its release list on GitHub (`Updates.kt`), and nothing else goes online: web searches hand off to the browser. `scripts/check.sh` fails if network code appears in any other file.
 - **Smooth first.** Nothing allocates in `onDraw` or per animation frame. Lint's `DrawAllocation` count must stay at 0.
 - **Settings and dialogs use the phone's own controls** (Switch, SeekBar, AlertDialog), so they match the system.
-- **Original artwork only.** Icon shapes and glyphs are drawn in code. No third-party assets or other platforms' product names in the app, docs or website.
+- **Original artwork only.** Icon shapes, glyphs and wallpapers are drawn in code. No third-party assets or other platforms' product names in the app, docs or website.
 
 ## Where things live
 
@@ -16,35 +16,68 @@ All code is in `app/src/main/java/com/frost/launcher/`.
 
 | File | Responsibility |
 |---|---|
-| `LauncherActivity.kt` | `FrostApp` (process-wide singletons), `BadgeService` (notification counts), and the home activity: window setup, Home/Back, resume, settings and app-change listeners, the widget bind/setup flow |
+| `FrostApp.kt` | What's created once when Frost starts and shared by every screen: settings, installed apps, the layout, icons, wallpaper, widgets |
+| `LauncherActivity.kt` | The home activity: window setup, Home/Back, resume, settings and app-change listeners, the widget bind/setup flow |
 | `HomeView.kt` | The whole home screen: the view tree, laying out pages and the dock, the loading screen, the blur behind overlays, the app-open and going-home animations. Its helpers below each live in their own file |
 | `HomePaging.kt` | Which page is showing (`cur`, `pos`) and the spring that moves between pages |
 | `HomeTouch.kt` | What each finger gesture means: who gets a touch, the gesture state machine, long-press, tap, and what's under a finger |
 | `HomeEdit.kt` | Edit mode: jiggling icons and the Edit / Done bar |
 | `HomeDrag.kt` | Drag and drop: moving items, making folders, turning pages at the edge, pushing items onto the next page |
-| `HomeChrome.kt` | What HomeView draws but doesn't lay out: the blur and dimming over the wallpaper (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`), and the loading screen (`LoadingView`) |
+| `HomeChrome.kt` | What HomeView draws but doesn't lay out: the wallpaper layer (`WallView`), the dock's frosted background (`DockView`), the Search button and page dots (`Indicator`), and the loading screen (`LoadingView`) |
 | `Updates.kt` | Checking GitHub for a newer release, and the update popup (Settings → Updates). The only code that goes online |
 | `Restart.kt` | Settings → Restart Frost, and the tiny helper activity that relaunches Frost from its own process |
 | `IconView.kt` | One item on the home screen: app icon, folder tile or hosted widget, with its name, badge, delete badge and resize handle |
 | `FolderView.kt` | An open folder: the panel, its pages, the name field in edit mode |
 | `MenuView.kt` | Long-press menus for apps, folders, widgets and the Edit menu |
-| `SearchView.kt` | The search screen, its result sections, settings shortcuts (`SettingsLinks`) and the calculator (`Calc`) |
+| `SearchView.kt` | The search screen and its result sections |
+| `SettingsLinks.kt` | What search can jump to: Frost's settings pages, Android's settings screens, and the web search engines |
+| `Calc.kt` | The calculator in search |
 | `LibraryPage.kt` | App Library: the A–Z list, search field, letter strip and Hidden Apps row |
 | `TodayPage.kt` | Today View: the widget column, snapping, nested scrolling, its menu |
 | `WidgetPicker.kt` | The widget gallery sheet (home screen and Today View modes) |
 | `Widgets.kt` | The AppWidgetHost: creating, sizing and deleting hosted widgets; `WSize` |
-| `Model.kt` | `Item` types, `Layout` (and its JSON), `Grid` (where items go), `Categories`, and `Model`: loading, saving, syncing with installed apps, undo, folders |
+| `Layout.kt` | What a home screen is, as data: the `Item` types, `Layout` (and its JSON), and `Grid` (which spot each item gets) |
+| `Model.kt` | The layout and everything that changes it: loading, saving, syncing with installed apps, undo, folders, hiding |
+| `Categories.kt` | Which category an app belongs to, for making and naming folders |
 | `Geo.kt` | All home screen measurements in pixels, from the screen size and settings |
 | `AppRepo.kt` | Installed apps (all profiles) via LauncherApps, launching with animations, change tracking |
-| `Icons.kt` | Building icon bitmaps in the chosen shape and style, off the main thread, with a cache; `Shapes` |
+| `Icons.kt` | Building icon bitmaps in the chosen shape and style, off the main thread, with a cache |
+| `Shapes.kt` | The icon shapes |
 | `IconPacks.kt`, `IconPicker.kt` | ADW/Nova icon pack loading and the Edit Icon picker |
-| `Wallpapers.kt` | Reads the phone's wallpaper, if allowed, and makes the pre-blurred copies frosted surfaces are drawn from |
+| `Wallpapers.kt` | Generated wallpapers, photos, the system wallpaper, and the pre-blurred copies frosted surfaces are drawn from |
 | `Motion.kt` | `Spring` (interpolator), `PhysicsSpring` (velocity-aware, for paging), `springTo`, `animateValue`, and the motion settings |
 | `Prefs.kt` | Every setting, as SharedPreferences-backed properties that notify listeners on change |
-| `SettingsActivity.kt` | Frost Settings, one activity per page, built from stock widgets |
-| `Dialogs.kt` | Native dialogs for hide/delete/remove/rename, and the Customize sheet |
+| `SettingsPages.kt` | What's on every page of Frost Settings, one function per page |
+| `SettingsActivity.kt` | How a settings page is drawn: the kinds of row, dialogs, picking files. One activity per page, built from stock widgets |
+| `Dialogs.kt` | Native dialogs for hide, delete, remove and rename |
+| `Sheets.kt` | The Customize dialog from the Edit menu |
+| `BadgeService.kt` | Counting notifications for badges |
 | `Backup.kt` | Backup JSON, the backup folder (Storage Access Framework), scheduled backups (`BackupJob`) |
-| `Ui.kt` | Shared helpers: dp, fonts, palettes, rounded backgrounds, haptics, `Glyph` line icons |
+| `Ui.kt` | Shared helpers: dp, fonts, colours (`Palette`), the Glass look (`Glass`), rounded backgrounds, haptics |
+| `Glyph.kt` | Frost's own line icons |
+
+### How the pieces fit together
+
+```
+FrostApp            made once, shared by everything
+ ├─ Prefs           settings
+ ├─ AppRepo         installed apps
+ ├─ Model           the layout (pages, dock, folders, hidden apps)
+ ├─ Icons           icon pictures
+ ├─ Wallpapers      the wallpaper and its blurred copies
+ └─ Widgets         Android widgets
+
+LauncherActivity    the home screen's window
+ └─ HomeView        everything you see on it
+     ├─ HomeTouch ─── a finger ──► HomePaging, HomeDrag, HomeEdit, menus, search
+     ├─ TodayPage, home pages (IconView for each item), LibraryPage
+     ├─ DockView, Indicator
+     └─ overlay: FolderView, MenuView, SearchView, WidgetPicker
+
+SettingsActivity    Frost Settings, writes to Prefs ──► LauncherActivity.applyPrefs redraws
+```
+
+Two rules explain most of the traffic. A change to the layout goes **Model → save → `HomeView.rebuild`**. A change to a setting goes **Prefs → `applyPrefs` → whatever needs redoing**.
 
 ## Startup
 
@@ -74,17 +107,13 @@ home.rebuild()            // or layoutPage(pi, animate = true) to spring icons i
 
 **App keys** are `"package/activity"`, plus `"#serial"` for another profile (work apps). Custom names and icons are stored in `Prefs` by app key.
 
+The file itself is described in [Saved files and settings](Dev-Files-and-Settings.md#layoutjson).
+
 **Compatibility:** `layout.json` must keep loading across versions. Add new fields with defaults in `Layout.fromJson`, and never rename existing ones (2.7 reads 2.6's single `today` widget, for example).
 
 ## Settings
 
-`Prefs` properties are named after their SharedPreferences keys. Writing one calls every listener with the key. `LauncherActivity.onPref` batches bursts (a slider sends many values a second) and `applyPrefs` decides what to refresh: icons, wallpaper, or a full `rebuild()`. To add a setting:
-
-1. Add the property to `Prefs` with its default.
-2. Add a row in `SettingsActivity` on the right page.
-3. If the home screen should redraw, add the key to the right set in `LauncherActivity.applyPrefs`.
-4. If it changes how icons look, also add it to `Icons.looksKey()`. That list is the icon caches' key (memory and disk); a setting missing from it would keep showing icons made with the old value.
-5. Document it in `wiki/Settings-Reference.md`.
+`Prefs` properties are named after their SharedPreferences keys. Writing one calls every listener with the key. `LauncherActivity.onPref` batches bursts (a slider sends many values a second) and `applyPrefs` decides what to refresh: icons, wallpaper, or a full `rebuild()`. The steps are in [Add a setting](Dev-Recipes.md#add-a-setting), and every setting is listed in [Saved files and settings](Dev-Files-and-Settings.md#every-setting).
 
 **Settings are held in memory.** Each `Prefs` property reads SharedPreferences once, then keeps the value until anything writes to the file (a listener on the file bumps a counter, `Prefs.generation`). Writing through the properties keeps this right automatically. Code that writes to `prefs.sp` directly for bulk changes (restore, reset, erase) must call `prefs.dropCaches()` straight after, before reading any setting again.
 
@@ -94,7 +123,7 @@ home.rebuild()            // or layoutPage(pi, animate = true) to spring icons i
 
 - **Frosted surfaces** (dock, folder icons, widget backings, Today View cards) draw a pre-blurred, quarter-size copy of the wallpaper through their own outline, offset by where they sit on screen (`Wallpapers.drawFrost`). That's why they call `invalidate` while pages move.
 - **Behind overlays** (open folders, menus, search), Android 12+ blurs the whole `scene` live with `RenderEffect`. Older versions cross-fade the wallpaper to its blurred copy. See `HomeView.overlayBackground`.
-- **The wallpaper** is always the phone's own, drawn by Android behind Frost's window. Frost only reads it to make the blurred copies, and only if the user allows it (`Wallpapers.need` is the permission still missing, asked for by `LauncherActivity.offerBlur`). Otherwise, and with live wallpapers, frosted surfaces fall back to a tint. `HomeView.refreshWallpaper` picks up a new wallpaper on return. Android 12's window blur (`setBackgroundBlurRadius`) isn't used because Samsung phones have it turned off.
+- **The system wallpaper** isn't read, so with it frosted surfaces are just a tint. Reading it takes "All files access", plus photo access on some phones. 2.12 tried that and it was unreliable. Android 12's window blur (`setBackgroundBlurRadius`) is no way around it, because Samsung phones have it turned off.
 - Paints, Paths and Rects used while drawing are fields, reused every frame.
 
 ## Touch
@@ -121,6 +150,7 @@ Three things are expensive to work out and rarely change, so Frost keeps them be
 |---|---|---|---|
 | App names | `filesDir/labels.tsv` (`AppRepo`) | app version; the file's header holds the language and system build | opening every app's resources at each start and each install |
 | Finished icons | `cacheDir/icons/*.png` (`Icons`) | the same key as the in-memory cache, hashed: the app and its version, the size, and `Icons.looksKey()` (every icon setting, icon packs and their versions, density, night mode) | rebuilding every icon on a cold start; trimmed to 12 MB, least recently used first |
+| Photo wallpaper at screen size | `cacheDir/wall-W-H-….jpg` (`Wallpapers.photoAtScreenSize`) | screen size, the photo's time and size | decoding a full-size photo at each start |
 
 In memory, `Icons` also makes smaller sizes of an icon by scaling down a larger one it already has (folder minis, App Library, search), instead of building each size from scratch. Grey placeholder icons (Android didn't hand over the real one) are never saved.
 
@@ -143,6 +173,7 @@ A backup is one JSON file: the saved layout plus every setting with its type, ex
 
 ## Checking your work
 
-- `scripts/check.sh`: build, lint, and the checks above. Lint is kept at **zero warnings**, so a new one stands out. When a warning is deliberate, suppress it at that spot with a comment saying why (`@SuppressLint("…")  // reason`), or in the `lint` block of `app/build.gradle.kts` if it's project-wide.
+- `scripts/check.sh`: build, lint, the checks above, and whether the docs still match the code (`scripts/check-docs.sh`). Lint is kept at **zero warnings**, so a new one stands out. When a warning is deliberate, suppress it at that spot with a comment saying why (`@SuppressLint("…")  // reason`), or in the `lint` block of `app/build.gradle.kts` if it's project-wide.
 - CI (`.github/workflows/build.yml`) builds and lints every push and pull request, and keeps the debug APK as a download.
-- There's no automated UI test suite, so test on a real phone. Cover gestures, edit mode, folders, widgets with and without setup screens, and both light and dark mode.
+- `scripts/format.sh` lays out the code the same way everywhere, using the width in `.editorconfig`.
+- There's no automated UI test suite, so test on a real phone with [Testing by hand](Dev-Testing.md).

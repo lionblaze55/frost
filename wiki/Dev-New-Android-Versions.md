@@ -10,7 +10,7 @@ There are two separate jobs, and it's worth doing them in this order:
 ## Step 1: run the current Frost on the new Android
 
 1. Install the current release on a phone (or emulator) with the new Android.
-2. Run the full checklist in [TESTING.md](TESTING.md).
+2. Run the full checklist in [Testing by hand](Dev-Testing.md).
 3. Read Google's **"Behavior changes: all apps"** page for that version (search for "Android 17 behavior changes all apps", for example). Look for anything in the [list below](#the-parts-of-frost-that-depend-on-android-versions).
 4. Fix what broke, and release as usual.
 
@@ -21,7 +21,7 @@ There are two separate jobs, and it's worth doing them in this order:
 3. In `app/build.gradle.kts`, set `compileSdk` and `targetSdk` to the new number. Leave `minSdk` alone unless you mean to drop old phones.
 4. If the build asks for a newer Android Gradle Plugin, update it (see [Build tools](#build-tools) below).
 5. Run `scripts/check.sh`. (Lint's "not targeting the latest Android" warning, `OldTargetApi`, is turned off in `app/build.gradle.kts`, because this runbook is how the target gets raised.) Lint often finds new warnings with a new target: fix them, or, if one is deliberate, suppress it with a comment saying why (the existing `@SuppressLint` lines show the style).
-6. Fix the changes you noted in step 1, then run the full [TESTING.md](TESTING.md) on the new Android **and** on an older one. A change that fixes the new version must not break the old one: wrap it in `if (Build.VERSION.SDK_INT >= NN)`.
+6. Fix the changes you noted in step 1, then run the full [Testing by hand](Dev-Testing.md) on the new Android **and** on an older one. A change that fixes the new version must not break the old one: wrap it in `if (Build.VERSION.SDK_INT >= NN)`.
 7. Add a CHANGELOG line ("Now targets Android N"), and release.
 
 ## The parts of Frost that depend on Android versions
@@ -39,11 +39,10 @@ These are the places where a new Android has broken launchers before, or is like
 | **Blur behind overlays** | `HomeView.overlayBackground` (`RenderEffect`, Android 12+) | Check folders, menus and search still blur the home screen smoothly. |
 | **Splash screen** | `res/values-v31/themes.xml` | Android 12+ shows a system splash; Frost hides its icon so the loading screen takes over. Check that starting Frost shows only the loading screen. |
 | **Gesture strip** | `HomeView` insets listener (`systemGestures`) | Swiping up from the bottom edge must go to Android's recents, not open search. |
-| **Notification badges** | `BadgeService` in `LauncherActivity.kt` | Notification access rules. Test that badges still appear after granting access. |
+| **Notification badges** | `BadgeService.kt` | Notification access rules. Test that badges still appear after granting access. |
 | **Seeing installed apps** | `QUERY_ALL_PACKAGES` in the manifest, `AppRepo` | Launchers are allowed to list every app, but check the rule hasn't changed. Test App Library shows every app. |
 | **App shortcuts** | `AppRepo.shortcuts` (`LauncherApps.ShortcutQuery`) | Test that long-pressing a browser or messaging app still shows its shortcuts. |
-| **Reading the wallpaper** | `Wallpapers.need`, `read`, `askToRead` | Android has tightened this twice (13 and 14). Some phones already want photo access on top of "All files access". If blur stops working with everything allowed, see what Settings → Wallpaper says and check the `WallpaperManager.getDrawable` docs. |
-| **Wallpaper colours** | `LoadingView` in `HomeChrome.kt` (`WallpaperColors`) | Test the loading screen without the wallpaper permission. |
+| **Wallpaper colours** | `LoadingView` in `HomeChrome.kt` (`WallpaperColors`) | Test the loading screen with the system wallpaper option. |
 | **Status and navigation bar colours** | `LauncherActivity.lightBars`, `SettingsActivity` | Older calls (`systemUiVisibility`, `statusBarColor`) are kept for old phones. If a new version ignores them, the bars' icons may be the wrong colour: test with a light wallpaper. |
 
 When you fix one of these, update this table, so the next person knows what changed and why.
@@ -59,4 +58,4 @@ The build tools are separate from Android versions, and only need updating when 
 | Gradle | `gradle/wrapper/gradle-wrapper.properties`, `distributionUrl` | Change the version in the URL; `./gradlew` downloads it. |
 | Java | `app/build.gradle.kts` (`JavaVersion`, `jvmTarget`) and both workflow files in `.github/workflows` (`java-version`) | Keep all of these the same. |
 
-Update one tool at a time, run `scripts/check.sh` after each, and do the quick check from [TESTING.md](TESTING.md) before releasing. Frost has no libraries, so there's nothing else to update.
+Update one tool at a time, run `scripts/check.sh` after each, and do the quick check from [Testing by hand](Dev-Testing.md) before releasing. Frost has no libraries, so there's nothing else to update.

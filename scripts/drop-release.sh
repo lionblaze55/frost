@@ -10,7 +10,7 @@
 #    the APK and its SHA-256.
 #
 # Run it after scripts/release.sh, once that commit is pushed to main. A version that's already released is skipped
-# by the workflow, so running it twice is harmless. See RELEASING.md.
+# by the workflow, so running it twice is harmless. See wiki/Dev-Releasing.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

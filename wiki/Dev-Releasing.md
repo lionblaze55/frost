@@ -17,7 +17,7 @@
    ```
 
    It checks the changelog entry, sets the version and bumps `versionCode`, updates the README title, builds and lints, makes sure the APK is signed, and copies it to `dist/Frost-2.8.3.apk` and `docs/Frost.apk` (the website's download button).
-4. **Test the APK** on a real phone, installed over the previous release, using [TESTING.md](TESTING.md): the quick check every time, plus the sections for whatever changed.
+4. **Test the APK** on a real phone, installed over the previous release, using [Testing by hand](Dev-Testing.md): the quick check every time, plus the sections for whatever changed.
 5. **Commit and push:**
 
    ```
@@ -43,9 +43,22 @@ There are two routes. Either way, the same version is never released twice.
 
 GitHub keeps secrets encrypted and never shows them in logs, and the workflow deletes the key from the build machine when it's done.
 
+## Signing
+
+Releases must all be signed with the same key, or Android refuses to update over them. To sign your own builds, put your keystore in `signing/` (it's ignored by git) and add `signing/signing.properties`:
+
+```
+storeFile=signing/your-key.p12
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Never commit anything in `signing/`, and keep [copies of the key](Dev-Keeping-Frost-Going.md#the-signing-key).
+
 ## If something goes wrong
 
 - **The Publish APK run failed:** open it under the Actions tab. If it says the APK isn't signed with Frost's key, the APK in `dist/` was built with a different key: rebuild it with `scripts/release.sh`. Otherwise fix the cause and run `scripts/drop-release.sh` again.
-- **"The APK is unsigned":** `signing/signing.properties` is missing or wrong. See CONTRIBUTING.md.
+- **"The APK is unsigned":** `signing/signing.properties` is missing or wrong. See the [signing section](#signing).
 - **Users can't update:** the APK was signed with a different key. Rebuild with the release key. Never publish a differently-signed APK as an update.
 - **A bad release:** release a fixed version with a higher `versionCode`. Android won't install a lower `versionCode` over a higher one, so you can't roll back by re-publishing the old APK.

@@ -2,7 +2,7 @@
 #
 # This file is copied onto the apk-drop branch by the script; it does nothing on main. The branch holds only this
 # workflow and release/: the APK, its version and the main commit it was built from. It's replaced (force-pushed)
-# on every drop, so it never grows. See RELEASING.md.
+# on every drop, so it never grows. See wiki/Dev-Releasing.md.
 name: Publish APK
 
 on:

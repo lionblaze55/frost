@@ -18,8 +18,8 @@ android {
         applicationId = "com.frost.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 107
-        versionName = "2.12.2"
+        versionCode = 110
+        versionName = "2.13"
     }
 
     signingConfigs {
@@ -56,7 +56,7 @@ android {
         disable += "IconLauncherShape"
         // Lint compares targetSdk with the newest Android installed on the machine, so a build fails as soon as a
         // newer SDK appears (as it does on GitHub's build machines). Raising the target is a planned yearly job with
-        // its own steps and testing: see ANDROID-UPGRADES.md.
+        // its own steps and testing: see wiki/Dev-New-Android-Versions.md.
         disable += "OldTargetApi"
         // (The portrait lock and the back-callback flag are deliberate too; they're marked in AndroidManifest.xml.)
     }
