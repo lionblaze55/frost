@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.12.2
+- Fixed: on some phones the wallpaper blur never appeared, even with "All files access" on. Those phones also want access to photos before they share the wallpaper, so Frost now asks for that too, but only if the phone won't share it otherwise. Choose **Allow all**. Frost still only reads the wallpaper.
+- **Settings → Wallpaper** now says whether the blur is on and, if it isn't, why.
+- Fixed: after reinstalling Frost, the popup about wallpaper blur might never appear, because Android's own backup remembered the old answer but not the permission.
+- The popup now comes back if you close it by accident, or come back from Android's settings without turning the switch on. **Not Now** still ends it for good.
+- Fixed: that popup was skipped if another one was open, such as the question about the default home app.
+
 ## 2.12
 - Frost can now blur your phone's own wallpaper. The dock, folders, menus, search and widgets all get the frosted look, whatever picture you use.
 - This needs a permission, and Frost asks once with a popup. On Android 13 and newer it's called "All files access", because Android has nothing smaller that works. Frost uses it for the wallpaper and nothing else. It's optional: without it you get a plain tint. Live wallpapers can't be blurred.

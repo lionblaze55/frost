@@ -168,7 +168,9 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
 
     fun reloadWallpaper() {
         if (width == 0) return
-        walls.load(width, height) { wallView.invalidate(); dock.invalidate(); ind.invalidate(); invalidateFrost(); act.lightBars(walls.light); wallReady = true; checkReady() }
+        walls.load(width, height) { wallView.invalidate(); dock.invalidate(); ind.invalidate(); invalidateFrost(); act.lightBars(walls.light); wallReady = true; checkReady()
+            showPopups()   // this read may have shown that another permission is needed
+        }
     }
 
     /** on coming back to the home screen: reloads if the phone's wallpaper, or Frost's permission to read it, has changed */
@@ -189,7 +191,12 @@ class HomeView(val act: LauncherActivity) : FrameLayout(act) {
         postOnAnimation { if (loading != null && !icons.busy) reveal() }
     }
     /** at startup and on coming back to the home screen, once it has settled: the wallpaper popup if it's still to come, or else an update check if one is due */
-    fun showPopups() { postDelayed({ if (act.isResumedNow && !isLoading && !act.offerBlur()) Updates.checkIfDue(act, prefs) }, 1500) }
+    fun showPopups() { removeCallbacks(popups); postDelayed(popups, 1500) }
+    private val popups = Runnable {
+        if (!act.isResumedNow || isLoading) return@Runnable   // coming back, or finishing loading, calls showPopups again
+        if (!hasWindowFocus()) { showPopups(); return@Runnable }   // another popup or the notification shade is open: wait for it
+        if (!act.offerBlur()) Updates.checkIfDue(act, prefs)
+    }
     private fun reveal() {
         val l = loading ?: return
         loading = null

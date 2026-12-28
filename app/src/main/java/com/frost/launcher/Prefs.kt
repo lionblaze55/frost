@@ -69,8 +69,14 @@ class Prefs(ctx: Context) {
     var engine by s("google"); var searchApps by b(true); var searchSettings by b(true); var searchCalc by b(true); var searchWeb by b(true)
     // appearance
     var theme by s("auto")
-    /** the one-time "Blur Your Wallpaper?" popup: "new" or "moved" (used to have a Frost wallpaper or photo) until it's shown, then "done" */
+    /** "moved" if they had a Frost wallpaper or photo before 2.12, which the "Blur Your Wallpaper?" popup then explains; otherwise "new" */
     var wallAsk by s("")
+    // Whether that popup was answered with Not Now. It's an empty file in the folder Android leaves out of its own backups:
+    // reinstalling Frost can bring the settings back but never the permission, so the question has to come up again.
+    private val declined = java.io.File(ctx.noBackupFilesDir, "blur-declined")
+    var blurDeclined: Boolean
+        get() = declined.exists()
+        set(v) { try { if (v) declined.createNewFile() else declined.delete() } catch (_: Exception) {} }
     // layout
     var dockCount by i(4); var showDock by b(true); var newApps by s("home"); var today by b(true); var todaySearch by b(true); var swipeRight by s(""); var rightApp by s(""); var library by b(true); var libKeyboard by b(false); var pageDots by b(true)
     var askedDefault by b(false)

@@ -96,6 +96,7 @@ Tick each box as you go. Anything that fails: note the phone, Android version an
 - [ ] Restart Frost and swipe between pages: icons move cleanly, with no trails or copies left behind.
 - [ ] On a fresh install (or after Erase Frost with the permission turned off), the "Blur Your Wallpaper?" popup shows once on the home screen, after the question about the default home app. Not Now leaves a plain tint, and the popup doesn't come back.
 - [ ] Settings → Wallpaper → Allow wallpaper blur, then go home: the dock, folders, menus and search are blurred and line up with the wallpaper. Take the permission away: they go back to a tint.
+- [ ] On a phone that refuses the wallpaper without photo access, going home after turning on All files access shows "One More Permission". Allow all: the blur appears.
 - [ ] Settings → Wallpaper → Change wallpaper opens the phone's wallpaper picker. Set another one and go home: the blur follows.
 - [ ] Put a widget with a see-through background on the home screen, then Restart Frost and swipe between pages: its backing is blurred and lines up with the wallpaper the whole way.
 - [ ] Set a live wallpaper with the permission allowed: surfaces are tinted, not a blur of some other picture.

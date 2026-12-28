@@ -42,7 +42,8 @@ Every setting in **Frost Settings**, in the order you'll find it. Defaults are s
 | Setting | What it does | Default |
 |---|---|---|
 | Change wallpaper | Opens your phone's wallpaper picker | |
-| Allow wallpaper blur | Opens the Android permission Frost needs to blur your wallpaper | Not allowed |
+| Wallpaper blur | Says whether the blur is on, or why it can't be | |
+| Allow wallpaper blur | Only until it's allowed. Opens the Android permission Frost needs to blur your wallpaper | Not allowed |
 
 ## Blur & materials
 

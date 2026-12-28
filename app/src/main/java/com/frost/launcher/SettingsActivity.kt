@@ -172,7 +172,7 @@ class SettingsActivity : Activity() {
         Section(null, listOf(
             nav("Home screen & dock", "grid", 0xFF3E7BFA.toInt(), "home") { "Grid, dock, pages, new apps" },
             nav("App icons", "palette", 0xFFF08A24.toInt(), "icons") { (Shapes.names[p.shape] ?: "") + " · " + styleName() },
-            nav("Wallpaper", "photo", 0xFF2BA8D9.toInt(), "wallpaper") { if (fa.walls.canRead) "Change it, blur allowed" else "Change it, allow blur" },
+            nav("Wallpaper", "photo", 0xFF2BA8D9.toInt(), "wallpaper") { if (fa.walls.need == null) "Change it, blur allowed" else "Change it, allow blur" },
             nav("Blur & materials", "snow", 0xFF6C63E0.toInt(), "blur") { mapOf("frost" to "Frosted", "glass" to "Glass", "flat" to "Flat")[p.material] ?: "" },
             nav("Animations", "wand", 0xFFE84A7A.toInt(), "anim") { mapOf("full" to "Full", "reduce" to "Reduced motion", "off" to "Off")[p.anim] ?: "" },
             nav("Appearance", "info", 0xFF8A8A92.toInt(), "appearance") { mapOf("auto" to "Follow system", "light" to "Light", "dark" to "Dark")[p.theme] ?: "" },
@@ -257,14 +257,15 @@ class SettingsActivity : Activity() {
     private fun wallpaper() = Page("Wallpaper", listOf(
         Section(null, listOf(Row.Button("Change wallpaper") { start(Intent(Intent.ACTION_SET_WALLPAPER)) }),
             "Frost shows the wallpaper you set on your phone."),
-        Section("Blur", listOf(if (fa.walls.canRead) Row.Info("Wallpaper blur", "Allowed") else Row.Button("Allow wallpaper blur") { fa.walls.askToRead(this) }),
-            "To blur your wallpaper, Frost has to read it. " + (if (Build.VERSION.SDK_INT >= 33) "The only permission Android has for that is “All files access”." else "Android asks for storage access for that.") +
-                " Frost uses it for the wallpaper and nothing else. Without it, the dock, folders and menus get a plain tint. Live wallpapers can’t be blurred."),
+        Section("Blur", listOf(Row.Info("Wallpaper blur", fa.walls.status()), if (fa.walls.need != null) Row.Button("Allow wallpaper blur") { fa.walls.askToRead(this) } else null),
+            "To blur your wallpaper, Frost has to read it. " + (if (Build.VERSION.SDK_INT >= 33) "The permission Android has for that is “All files access”, and some phones want access to all photos as well." else "Android asks for storage access for that.") +
+                " Frost only ever reads the wallpaper. Without permission, the dock, folders and menus get a plain tint. Live wallpapers can’t be blurred."),
     ))
     // Android stops showing its prompt after two refusals, which would leave the button doing nothing
     override fun onRequestPermissionsResult(rq: Int, names: Array<String>, results: IntArray) {
         super.onRequestPermissionsResult(rq, names, results)
-        if (!fa.walls.canRead && names.isNotEmpty() && !shouldShowRequestPermissionRationale(names[0])) toast("Turn on storage access in your phone’s app settings for Frost")
+        if (fa.walls.need != null && names.isNotEmpty() && !shouldShowRequestPermissionRationale(names[0]))
+            toast(if (Build.VERSION.SDK_INT >= 33) "Allow all photos for Frost in your phone’s app settings" else "Turn on storage access for Frost in your phone’s app settings")
     }
     private fun blur() = Page("Blur & materials", listOf(
         Section("Material", listOf(
@@ -386,7 +387,7 @@ class SettingsActivity : Activity() {
     private fun eraseAll() {
         try { getSystemService(android.app.job.JobScheduler::class.java)?.cancelAll() } catch (_: Exception) {}
         try { contentResolver.persistedUriPermissions.forEach { contentResolver.releasePersistableUriPermission(it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } } catch (_: Exception) {}
-        p.sp.edit().clear().commit(); p.dropCaches()
+        p.sp.edit().clear().commit(); p.dropCaches(); p.blurDeclined = false
         filesDir.listFiles()?.forEach { it.deleteRecursively() }
         cacheDir.listFiles()?.forEach { it.deleteRecursively() }
         Restart.relaunch(this)

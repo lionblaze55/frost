@@ -6,7 +6,7 @@ Frost shows the wallpaper you set on your phone. **Settings → Wallpaper → Ch
 
 **Blurring your wallpaper:** the frosted look comes from a blurred copy of your wallpaper, so Frost has to read it, and Android asks for your permission first. Frost shows a popup about this once. You can also tap **Allow wallpaper blur** in **Settings → Wallpaper**.
 
-On Android 13 and newer, the permission is a switch called "All files access", because Android has nothing smaller that works. On older versions it's an ordinary prompt for storage access. Frost uses it for the wallpaper and nothing else.
+On Android 13 and newer, the permission is a switch called "All files access", because Android has nothing smaller that works. Some phones also want access to photos before they share the wallpaper. Frost finds that out by itself and asks only if it's needed; choose **Allow all**. On older versions it's an ordinary prompt for storage access. Frost only ever reads the wallpaper.
 
 Without it, the dock, folders and menus get a plain tint. Live wallpapers always get the tint, because Android doesn't share their image.
 

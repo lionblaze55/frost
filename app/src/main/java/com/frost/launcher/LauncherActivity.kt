@@ -208,21 +208,25 @@ class LauncherActivity : Activity() {
     }
 
     /**
-     * The one-time popup asking for permission to blur the wallpaper; true if it was shown. It waits until the "make
-     * Frost your home screen" question is out of the way, and stays quiet when there would be nothing to blur.
-     * [Prefs.wallAsk] remembers that it's done.
+     * The popup asking for permission to blur the wallpaper; true if it was shown. It waits until the "make Frost your
+     * home screen" question is out of the way, and stays quiet when there would be nothing to blur. It comes back until
+     * Frost has what it needs or the user taps Not Now ([Prefs.blurDeclined]). A few phones need a second permission,
+     * and get a second, shorter popup for it (see "reading the wallpaper" in Wallpapers.kt).
      */
     fun offerBlur(): Boolean {
         val p = fa.prefs
-        if (p.wallAsk == "done" || !p.frostOn || !home.hasWindowFocus() || (!isDefaultHome() && !p.askedDefault)) return false
-        if (fa.walls.canRead) { p.wallAsk = "done"; return false }
+        if (p.blurDeclined || !p.frostOn || (!isDefaultHome() && !p.askedDefault)) return false
+        val need = fa.walls.need ?: return false
         if (fa.walls.isLive) return false
+        val buttons = listOf(Dialogs.Btn("Not Now") { p.blurDeclined = true }, Dialogs.Btn("Allow") { fa.walls.askToRead(this) })
+        if (need == Wallpapers.Need.PHOTOS) {
+            Dialogs.alert(home, "One More Permission", "This phone won’t share your wallpaper until Frost has access to photos too. Choose “Allow all” on the next screen. Frost still only reads the wallpaper.", buttons)
+            return true
+        }
         val moved = if (p.wallAsk == "moved") "Frost now uses your phone’s own wallpaper instead of having its own. " else ""
-        val perm = if (Build.VERSION.SDK_INT >= 33) "Android calls this permission “All files access”, and has nothing smaller that works."
+        val perm = if (Build.VERSION.SDK_INT >= 33) "Android calls this permission “All files access”, and has nothing smaller that works. On the next screen, turn on the switch for Frost."
             else "Android asks for storage access for this."
-        p.wallAsk = "done"
-        Dialogs.alert(home, "Blur Your Wallpaper?", moved + "To give the dock, folders and menus their frosted look, Frost has to read your wallpaper. $perm Frost uses it for the wallpaper and nothing else.\n\nWithout it you get a plain tint. You can change this later in Settings → Wallpaper.",
-            listOf(Dialogs.Btn("Not Now"), Dialogs.Btn("Allow") { fa.walls.askToRead(this) }))
+        Dialogs.alert(home, "Blur Your Wallpaper?", moved + "To give the dock, folders and menus their frosted look, Frost has to read your wallpaper. $perm Frost uses it for the wallpaper and nothing else.\n\nWithout it you get a plain tint. You can change this later in Settings → Wallpaper.", buttons)
         return true
     }
 

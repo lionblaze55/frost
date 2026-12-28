@@ -24,6 +24,7 @@ You grant these separately, and they're all optional:
 | Notification access | Only if you turn on [badges](Notification-Badges.md). Frost counts notifications per app and nothing more |
 | A backup folder | Only the folder you pick for [backups](Backup-Restore-and-Reset.md) |
 | All files access (storage access before Android 13) | Only if you allow it, in the popup or with **Allow wallpaper blur** in Settings. Android requires it before an app can read your wallpaper. It would let Frost open your other files too, but Frost never does: the wallpaper is read in `Wallpapers.kt`, and nothing else uses the permission |
+| Photos (Android 13 and newer, some phones only) | Those phones don't share the wallpaper without it, even with All files access. Frost asks only after the phone has refused, and never opens your photos |
 
 ## What stays on your phone
 

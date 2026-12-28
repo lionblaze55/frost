@@ -94,7 +94,7 @@ home.rebuild()            // or layoutPage(pi, animate = true) to spring icons i
 
 - **Frosted surfaces** (dock, folder icons, widget backings, Today View cards) draw a pre-blurred, quarter-size copy of the wallpaper through their own outline, offset by where they sit on screen (`Wallpapers.drawFrost`). That's why they call `invalidate` while pages move.
 - **Behind overlays** (open folders, menus, search), Android 12+ blurs the whole `scene` live with `RenderEffect`. Older versions cross-fade the wallpaper to its blurred copy. See `HomeView.overlayBackground`.
-- **The wallpaper** is always the phone's own, drawn by Android behind Frost's window. Frost only reads it to make the blurred copies, and only if the user allows it (`Wallpapers.canRead`, asked for once by `LauncherActivity.offerBlur`). Otherwise, and with live wallpapers, frosted surfaces fall back to a tint. `HomeView.refreshWallpaper` picks up a new wallpaper on return. Android 12's window blur (`setBackgroundBlurRadius`) isn't used because Samsung phones have it turned off.
+- **The wallpaper** is always the phone's own, drawn by Android behind Frost's window. Frost only reads it to make the blurred copies, and only if the user allows it (`Wallpapers.need` is the permission still missing, asked for by `LauncherActivity.offerBlur`). Otherwise, and with live wallpapers, frosted surfaces fall back to a tint. `HomeView.refreshWallpaper` picks up a new wallpaper on return. Android 12's window blur (`setBackgroundBlurRadius`) isn't used because Samsung phones have it turned off.
 - Paints, Paths and Rects used while drawing are fields, reused every frame.
 
 ## Touch

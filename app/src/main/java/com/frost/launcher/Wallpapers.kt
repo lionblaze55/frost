@@ -15,6 +15,8 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -53,7 +55,7 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
         val t = ++token
         val amt = prefs.blurAmt; val glass = prefs.material == "glass"
         exec.execute {
-            loadedState = state()
+            loadedState = state(); problem = ""
             val base = read(w, h)
             val fr = base?.let { blurred(it, (6 * amt * if (glass) .45f else 1f).coerceAtLeast(1f), if (glass) 1.2f else 1.5f) }
             val bk = base?.let { blurred(it, 11f, 1.3f) }
@@ -83,20 +85,37 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
     }
 
     // ---------------------------------------------------------------- reading the wallpaper
-    // Reading the image takes a permission the user can choose to give, in the popup on first start
-    // (LauncherActivity.offerBlur) or in Settings → Wallpaper: "All files access" on Android 13+, where nothing smaller
-    // works, and storage access before that. Frost never opens any files with it. Without it there's no blurred copy, and
-    // surfaces show just their tint.
+    // Reading the image takes permissions the user can choose to give, in the popup on the home screen
+    // (LauncherActivity.offerBlur) or in Settings → Wallpaper:
+    //  - Android 12 and older: storage access.
+    //  - Android 13+: "All files access"; nothing smaller works. Some phones still refuse until Frost has photo access as
+    //    well. Android's documentation doesn't mention it, but its code checks it separately (checkPermissionReadImages
+    //    in StorageManager). So Frost tries without, and asks for photos whenever that didn't produce a picture.
+    // Frost never opens any files or photos with these. Without them there's no blurred copy, and surfaces show just
+    // their tint.
+    enum class Need { FILES, PHOTOS }
     private val wm = WallpaperManager.getInstance(ctx)
+    /** the wallpaper and permissions as they were at the last read; see [state] */
     @Volatile private var loadedState = ""
-    val canRead get() = if (Build.VERSION.SDK_INT >= 33) Environment.isExternalStorageManager()
-        else ctx.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+    /** why the last read gave no picture although it should have; empty when nothing went wrong */
+    @Volatile private var problem = ""
+
+    private fun has(permission: String) = ctx.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+    private val filesAllowed get() = if (Build.VERSION.SDK_INT >= 33) Environment.isExternalStorageManager() else has(Manifest.permission.READ_EXTERNAL_STORAGE)
+    private val photosAllowed get() = Build.VERSION.SDK_INT < 33 || has(Manifest.permission.READ_MEDIA_IMAGES)
+    /** the permission still missing before Frost can blur the wallpaper, or null */
+    val need: Need? get() = if (!filesAllowed) Need.FILES else if (problem.isNotEmpty() && !photosAllowed) Need.PHOTOS else null
     /** live wallpapers have no image to read, so they're never blurred */
     val isLive get() = try { wm.wallpaperInfo != null } catch (_: Exception) { false }
 
-    /** opens Android's switch or prompt for the permission; the home screen notices the answer when you come back to it */
+    /** opens Android's switch or prompt for the permission in [need]; the home screen notices the answer when you come back to it */
     fun askToRead(a: Activity) {
         if (Build.VERSION.SDK_INT < 33) { a.requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 0); return }
+        if (need == Need.PHOTOS) {
+            a.requestPermissions(if (Build.VERSION.SDK_INT >= 34) arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+                else arrayOf(Manifest.permission.READ_MEDIA_IMAGES), 0)
+            return
+        }
         try { a.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}"))) }
         catch (_: Exception) {   // some phones only have the list of all apps
             try { a.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } catch (_: Exception) {}
@@ -104,19 +123,48 @@ class Wallpapers(private val ctx: Context, private val prefs: Prefs) {
     }
 
     /** a different value whenever the wallpaper, or our permission to read it, has changed */
-    private fun state() = try { "$canRead ${wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM)} ${wm.wallpaperInfo?.component}" } catch (_: Exception) { "unknown" }
-    fun changed() = state() != loadedState
+    private fun state() = try { "$filesAllowed $photosAllowed ${wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM)} ${wm.wallpaperInfo?.component}" } catch (_: Exception) { "unknown" }
+    /** worth reading again: something is different, or the last try failed */
+    fun changed() = state() != loadedState || problem.isNotEmpty()
 
-    @android.annotation.SuppressLint("MissingPermission")   // checked by canRead
-    private fun read(w: Int, h: Int): Bitmap? = try {
+    /** what Settings → Wallpaper says about the blur, so a missing blur always comes with its reason */
+    fun status(): String = when {
+        need == Need.FILES -> "Not allowed"
+        !prefs.frostOn -> "Allowed, but blur is turned off in Blur & materials"
+        isLive -> "Not possible with a live wallpaper" + (liveName()?.let { " ($it)" } ?: "")
+        state() != loadedState -> "Allowed. Go to the home screen to see it"
+        need == Need.PHOTOS -> "One more step: this phone also wants access to all photos"
+        problem.isNotEmpty() -> "Android didn’t share your wallpaper ($problem)"
+        else -> "On"
+    }
+    private fun liveName(): String? = try { wm.wallpaperInfo?.loadLabel(ctx.packageManager)?.toString() } catch (_: Exception) { null }
+
+    /** the wallpaper, cropped to the screen the way Android shows it; null if there's none to be had */
+    @android.annotation.SuppressLint("MissingPermission")   // checked by filesAllowed
+    private fun read(w: Int, h: Int): Bitmap? {
         // Without the permission some phones hand back the factory wallpaper, and for a live wallpaper every phone
         // does. Blurring the wrong picture looks worse than a tint, so don't ask in either case.
-        val d = if (canRead && !isLive) wm.drawable else null
-        d?.let { val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(b)
-            val iw = it.intrinsicWidth.coerceAtLeast(1); val ih = it.intrinsicHeight.coerceAtLeast(1); val k = max(w.toFloat() / iw, h.toFloat() / ih)
-            val dw = (iw * k).toInt(); val dh = (ih * k).toInt(); it.setBounds((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2); it.draw(c); b }
-    } catch (e: Exception) { null }
-    finally { try { wm.forgetLoadedWallpaper() } catch (_: Exception) {} }   // Android would keep the full-size image in our memory
+        if (!filesAllowed || isLive) return null
+        // two ways to ask for the same picture: if the usual one fails, the file itself may still be readable
+        val b = attempt { wm.drawable?.let { d -> cover(d, w, h) } }
+            ?: attempt { wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { f ->
+                BitmapFactory.decodeFileDescriptor(f.fileDescriptor)?.let { cover(BitmapDrawable(ctx.resources, it), w, h) } } }
+        if (b != null) problem = "" else if (problem.isEmpty()) problem = "no picture"
+        try { wm.forgetLoadedWallpaper() } catch (_: Exception) {}   // Android would keep the full-size image in our memory
+        return b
+    }
+    private fun attempt(get: () -> Bitmap?): Bitmap? = try { get() } catch (e: Exception) {
+        problem = e.javaClass.simpleName + (e.message?.let { ": " + it.take(160) } ?: "")
+        null
+    }
+    /** draws [d] scaled to fill a [w] x [h] picture, centred */
+    private fun cover(d: Drawable, w: Int, h: Int): Bitmap {
+        val iw = d.intrinsicWidth.coerceAtLeast(1); val ih = d.intrinsicHeight.coerceAtLeast(1); val k = max(w.toFloat() / iw, h.toFloat() / ih)
+        val dw = (iw * k).toInt(); val dh = (ih * k).toInt()
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        d.setBounds((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2); d.draw(Canvas(b))
+        return b
+    }
 
     /** downscale 4x, blur, boost saturation */
     private fun blurred(src: Bitmap, radius: Float, sat: Float): Bitmap {
